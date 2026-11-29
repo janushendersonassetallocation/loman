@@ -35,10 +35,13 @@ jobs:
 
       - name: Check whether the declared dependencies changed
         id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only origin/${{ github.base_ref }}...HEAD \
+          elif git diff --name-only "origin/$BASE_REF...HEAD" \
                | grep -qE '^(pyproject\.toml|uv\.lock)$'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
