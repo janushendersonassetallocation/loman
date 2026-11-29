@@ -32,6 +32,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6.1.0
+        with:
+          fetch-depth: 0  # The dependency comparison needs the PR base ref.
 
       - name: Check whether the declared dependencies changed
         id: changed
