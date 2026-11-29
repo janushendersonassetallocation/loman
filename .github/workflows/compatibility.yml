@@ -32,19 +32,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6.1.0
+        with:
+          fetch-depth: 0  # The dependency comparison needs the PR base ref.
 
       - name: Check whether the declared dependencies changed
         id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" \
-               | grep -qE '^(pyproject\.toml|uv\.lock)$'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Neither pyproject.toml nor uv.lock changed; floors cannot have moved."
-          fi
+        run: python .github/scripts/check_dependency_changes.py
 
       - name: Install uv
         if: steps.changed.outputs.run == 'true'
