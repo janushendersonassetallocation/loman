@@ -3,15 +3,21 @@
 This document describes the secrets used by the Rhiza-provided GitHub Actions workflows
 (`.github/workflows/rhiza_*.yml`) and how to configure them.
 
-## PAT_TOKEN
+## GH_PAT
 
-Some workflows may need to push changes to files under `.github/workflows/`. The
-automatic `github.token` **cannot** do that — GitHub rejects such pushes unless
-the token carries the `workflow` scope. If you need it, create a Personal Access
-Token (PAT) with the `workflow` scope and store it as a repository secret named
-`PAT_TOKEN`.
+Some workflows need to push changes to files under `.github/workflows/` — above all the
+daily sync (`rhiza_sync.yml`), since most template releases touch a workflow. The
+automatic `github.token` **cannot** do that — GitHub rejects such pushes unless the
+token carries the `workflow` scope — and a pull request opened with it starts no CI.
+Create a Personal Access Token (PAT) with the permissions below and store it as a
+repository (or organisation) secret named `GH_PAT`. The same secret lets the CI, book,
+marimo, benchmark, weekly, docker and release workflows install private git dependencies.
 
-If `PAT_TOKEN` is not configured, workflows fall back to `github.token`.
+If `GH_PAT` is not configured, workflows fall back to `github.token`.
+
+> Older releases of this document called the secret `PAT_TOKEN`. No shipped workflow
+> reads that name; a repository that still has only `PAT_TOKEN` set should add the same
+> token as `GH_PAT`.
 
 ### Creating the token
 
@@ -37,13 +43,13 @@ If `PAT_TOKEN` is not configured, workflows fall back to `github.token`.
 In the repository that consumes Rhiza:
 
 1. Go to **Settings → Secrets and variables → Actions → New repository secret**.
-2. Name: `PAT_TOKEN`
+2. Name: `GH_PAT`
 3. Value: the token created above.
 
 Or with the GitHub CLI:
 
 ```bash
-gh secret set PAT_TOKEN
+gh secret set GH_PAT
 ```
 
 A PAT expires; when sync pushes start failing with a `refusing to allow ... workflow` error,
