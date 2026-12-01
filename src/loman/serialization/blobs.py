@@ -171,7 +171,39 @@ class DirBlobStore(BlobStore):
 
 
 class MemoryBlobStore(BlobStore):
-    """Blobs in a dict. Useful for tests, and as a worked example of the interface."""
+    """Blobs in a dict. Useful for tests, and as a worked example of the interface.
+
+    A node opts in with ``add_node(store=...)``, and the store is supplied by
+    name at both ends::
+
+        >>> import os, tempfile
+        >>> import numpy as np
+        >>> from loman import Computation
+        >>> from loman.serialization import MemoryBlobStore
+        >>> tmp = tempfile.TemporaryDirectory()
+        >>> path = os.path.join(tmp.name, 'run.loman')
+        >>> store = MemoryBlobStore()
+        >>> comp = Computation()
+        >>> comp.add_node('prices', value=np.arange(10_000.0), store='mem')
+        >>> comp.save(path, stores={'mem': store})
+        >>> sorted(store.data)
+        ['blobs/0000.npy']
+        >>> Computation.load(path, stores={'mem': store}).v.prices[:3]
+        array([0., 1., 2.])
+
+    The file records only the store's name, so loading without it fails and
+    says what is missing::
+
+        >>> Computation.load(path)
+        Traceback (most recent call last):
+        ...
+        loman.exception.SerializationError: Blob 0 (node 'prices') is held in store 'mem', which was not supplied. ...
+        >>> tmp.cleanup()
+
+    Only values the profile writes out of line reach a store. A value small
+    enough to stay inline --- under 8 KiB in the default profile --- is kept in
+    the manifest whatever store its node names.
+    """
 
     def __init__(self, data: dict[str, bytes] | None = None) -> None:
         """Keep blobs in *data*, or in a fresh dict."""
