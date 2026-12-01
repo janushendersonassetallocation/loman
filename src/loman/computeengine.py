@@ -2183,6 +2183,29 @@ class Computation:
             comp.save('run.json')                        # single JSON document
             comp.save('run_dir', container='dir')        # same layout, unzipped
 
+        Values and node states both survive the round trip::
+
+            >>> import os, tempfile
+            >>> tmp = tempfile.TemporaryDirectory()
+            >>> comp = Computation()
+            >>> comp.add_node('a', value=3)
+            >>> comp.add_node('b')
+            >>> path = os.path.join(tmp.name, 'run.loman')
+            >>> comp.save(path)
+            >>> loaded = Computation.load(path)
+            >>> loaded.v.a, loaded.s.a, loaded.s.b
+            (3, <States.UPTODATE: 4>, <States.UNINITIALIZED: 1>)
+            >>> tmp.cleanup()
+
+        A calculation node saves its function by import path, so the function
+        has to be importable --- a module-level ``def``. A lambda raises
+        :class:`~loman.exception.SerializationError`; a closure or other
+        non-importable function keeps its value but is saved without the
+        function, with :class:`~loman.serialization.computation.UnserializableFunctionWarning`,
+        so the reloaded node can never recalculate. ``serialize=False`` on the
+        node makes that choice explicit, and
+        ``ComputationSerializer(use_dill_for_functions=True)`` avoids it.
+
         *profile* and *container* are independent. The profile decides whether a
         value's bytes are written inline or out of line; the container decides
         where they land. The one combination that cannot work is the efficient
@@ -2223,6 +2246,21 @@ class Computation:
         The container is detected from the file itself, so a ``.loman`` archive,
         a directory and a plain JSON document all load through this one call ---
         including documents written by earlier format versions.
+
+        Each container goes in and comes out through the same call::
+
+            >>> import os, tempfile
+            >>> tmp = tempfile.TemporaryDirectory()
+            >>> comp = Computation()
+            >>> comp.add_node('a', value=[1, 2, 3])
+            >>> for name in ('run.loman', 'run.json', 'run_dir'):
+            ...     path = os.path.join(tmp.name, name)
+            ...     comp.save(path, profile='readable', container='dir' if name == 'run_dir' else None)
+            ...     print(name, Computation.load(path).v.a)
+            run.loman [1, 2, 3]
+            run.json [1, 2, 3]
+            run_dir [1, 2, 3]
+            >>> tmp.cleanup()
 
         .. warning::
             Loading restores node functions, which means importing the modules
