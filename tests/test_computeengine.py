@@ -149,7 +149,15 @@ def test_computation_graph_construction_stays_linear():
             comp.add_node(f"n{i}", lambda x: x, kwds={"x": "x"})
         return time.perf_counter() - start
 
-    ratio = build(large) / max(build(small), 1e-6)
+    # One cold measurement of each was flaky (10.8x on a weekly run). The large
+    # graph used to be built first, so it also paid the first-use cost of
+    # everything add_node touches, inflating the numerator; and a single sample
+    # takes the full hit of any scheduler stall. Warm up once, then take the best
+    # of several runs: the minimum is the least-disturbed measurement of the
+    # same deterministic work, so it tracks the algorithm rather than the runner.
+    build(small)
+    repeats = 3
+    ratio = min(build(large) for _ in range(repeats)) / max(min(build(small) for _ in range(repeats)), 1e-6)
 
     # Linear work would give a ratio near 4 for a 4x larger graph; the old
     # quadratic implementation gave roughly 16. Allow generous headroom for a
