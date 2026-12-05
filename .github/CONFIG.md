@@ -97,6 +97,7 @@ Set the Actions **variable** `RELEASE_PUBLISHER` to choose package deployment:
 | --- | --- |
 | Unset or `pypi` | Existing PyPI Trusted Publishing. `PYPI_REPOSITORY_URL` (variable) and `PYPI_TOKEN` (secret) still support PyPI-compatible custom endpoints. |
 | `custom` | Run your repository-owned composite action at `.github/actions/release-publish/action.yml` (or `action.yaml`). No fallback to public PyPI. |
+| `crates` | Rust projects only: `cargo publish --workspace` with a crates.io Trusted Publishing token (OIDC), no stored secret. crates.io accepts trusted publishing only for a crate that already exists, so publish the first version by hand, then add this repository's `rhiza_release.yml` and its `release` environment as the crate's trusted publisher. Any other layer fails the release. |
 | `none` | Skip package publishing, retaining the other release outputs. |
 
 No bundle syncs the custom action path: it remains repository-owned.
