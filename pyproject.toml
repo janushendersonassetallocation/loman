@@ -184,6 +184,13 @@ tag = false
 [tool.rhiza-task]
 mkdocs-extra-packages = ["mkdocstrings[python]", "mkdocs_graphviz<2", "."]
 
+# pip-licenses 6 also scans bundled notices. Its partial GPL match catches
+# FreeType's FTL OR GPL option in Matplotlib and the GCC runtime exception
+# and libquadmath LGPL terms in SciPy's wheel. Limit these scan exceptions
+# to the locked versions so upgrades require review. The full LICENSES.md
+# inventory still includes both packages and their bundled notices.
+license-ignore-packages = ["matplotlib:3.11.2", "scipy:1.17.1"]
+
 # rhiza v1.7.3 pins the type checker itself (Jebel-Quant/rhiza#1667) and defaults to
 # ty ==0.0.78. On this codebase that version reports 36 diagnostics -- 20
 # invalid-argument-type, 10 unresolved-attribute, 4 invalid-assignment and two others
