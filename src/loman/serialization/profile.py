@@ -38,6 +38,23 @@ class SerializationProfile:
     :ivar overrides: Selector-to-settings map, letting one save treat some nodes
         differently. A selector is a node-key glob (``"market_data/**"``) or a
         tag (``"tag:raw"``).
+
+    A profile is passed to :meth:`~loman.Computation.save` in place of
+    ``"readable"`` or ``"efficient"``. This one writes anything over 1 KiB out
+    of line compressed with zstd, except nodes tagged ``raw``::
+
+        >>> profile = SerializationProfile(
+        ...     name='custom',
+        ...     inline_max_bytes=1024,
+        ...     compression='zstd:3',
+        ...     overrides={'tag:raw': {'compression': 'none'}},
+        ... )
+        >>> profile.wants_blob(100), profile.wants_blob(10_000)
+        (False, True)
+        >>> profile.settings_for('prices', frozenset({'raw'}))
+        {'compression': 'none'}
+        >>> profile.settings_for('prices')
+        {}
     """
 
     name: str
