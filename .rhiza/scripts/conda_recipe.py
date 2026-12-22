@@ -160,6 +160,7 @@ def _render(text: str, variables: Mapping[str, str]) -> str:
     """
 
     def expand(match: re.Match[str]) -> str:
+        """Return the value of one ``{{ name[i] | filter }}`` expression, or raise RecipeError."""
         parts = [p.strip() for p in match.group(1).split("|")]
         head = re.fullmatch(r"(\w+)(?:\[(\d+)\])?", parts[0])
         if not head or head.group(1) not in variables:
@@ -226,6 +227,7 @@ def verify(project: Path, tag: str, api: str = PYPI_JSON_API) -> str:
     variables = dict(re.findall(r'{%-?\s*set\s+(\w+)\s*=\s*"([^"]*)"\s*-?%}', recipe))
 
     def field(key: str) -> str:
+        """Return the value of the recipe's ``key:`` line, or raise RecipeError when it is absent."""
         found = re.search(rf"^\s+{key}:\s*(.+?)\s*$", recipe, re.MULTILINE)
         if not found:
             message = f"generated recipe has no {key}: line"

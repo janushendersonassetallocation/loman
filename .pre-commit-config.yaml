@@ -35,7 +35,7 @@ repos:
         groups: ["fast"]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339  # frozen: v0.17.8
     hooks:
       - id: ruff
         args: [ --fix, --exit-non-zero-on-fix, --unsafe-fixes ]
@@ -84,13 +84,13 @@ repos:
         groups: ["python", "security", "slow"]
 
   - repo: https://github.com/betterleaks/betterleaks
-    rev: 39d5bdcf34db54e944facac5cf6e8b03db5e2b99  # frozen: v1.10.1
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76  # frozen: v2.0.3
     hooks:
       - id: betterleaks
         groups: ["security", "slow"]
 
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 81f5f4cd875cc74ecfdfae601ae47d3fd200ad8d  # frozen: 0.13.10
+    rev: 9c045ec19dc98040ec6b39dc18b1939e9640187a  # frozen: 0.14.0
     hooks:
       - id: uv-lock
         groups: ["python", "fast"]
@@ -104,7 +104,7 @@ repos:
         groups: ["python", "lint", "slow"]
 
   - repo: https://github.com/Jebel-Quant/rhiza-hooks
-    rev: c57784340d04eb7eeb57665f2cb5a93cda1efbea  # frozen: v1.3.2
+    rev: 1a37b31414032a587273e9d40da75710c4e9ca32  # frozen: v2.0.1
     hooks:
       # Migrated from rhiza
       - id: check-rhiza-workflow-names
@@ -114,6 +114,12 @@ repos:
       # Additional utility hooks
       - id: check-rhiza-config
         groups: ["fast"]
+      # check-template-lock-ref fails when template.yml's ref or repository disagrees with
+      # template.lock: a hand bump of `ref:` that was never synced, so the repo claims a
+      # template release its managed files are not on. It triggers on the lock only, so
+      # /rhiza:update's ref-only commit passes and its sync commit is checked.
+      - id: check-template-lock-ref
+        groups: ["fast"]
       # check-managed-files refuses a commit touching any path in .rhiza/template.lock's
       # `files:` list (minus `exclude:` in template.yml), enforcing the rule every managed
       # repo's CLAUDE.md opens with. Only paths differing from HEAD are reported, so
@@ -121,8 +127,6 @@ repos:
       # gated on the sync commit gaining `SKIP=check-managed-files` -- see CLAUDE.md's
       # "Enforcing template ownership" for why that order is not optional.
       - id: check-managed-files
-        groups: ["fast"]
-      - id: check-makefile-targets
         groups: ["fast"]
       - id: check-python-version-consistency
         groups: ["python", "fast"]
