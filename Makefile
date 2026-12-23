@@ -1,3 +1,6 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
+#
 ## Makefile (template-owned) -- synced from rhiza's `core` bundle. Edit it there.
 #
 # A compatibility shim, not the documented interface -- that is `uv run rhiza-task <task>`.
@@ -18,7 +21,7 @@
 # Repo-specific *tasks* go in a `rhiza_task.tasks` entry point, repo-specific *targets* in
 # `local.mk`, which core deliberately does not ignore. Nothing goes below the shim: this
 # file is synced, so the next `/rhiza:update` overwrites whatever was appended to it.
-RHIZA_TASK ?= rhiza-task@1.12.0
+RHIZA_TASK ?= rhiza-task@1.17.1
 
 # uv cannot be delegated, because uv is what runs the CLI. Prepended so a machine carrying
 # an older uv still resolves the pin, exported because task bodies shell out to bare `uv`.
@@ -26,7 +29,7 @@ INSTALL_DIR ?= $(abspath ./bin)
 # The uv the bootstrap below installs when none is on PATH. Pinned like `RHIZA_TASK`, so a
 # fresh runner gets the same uv on every run rather than whatever astral released last; the
 # root renovate.json moves it (#1797).
-UV_VERSION ?= 0.13.10
+UV_VERSION ?= 0.14.0
 UVX ?= $(shell command -v uvx 2>/dev/null || echo $(INSTALL_DIR)/uvx)
 export PATH := $(INSTALL_DIR):$(PATH)
 

@@ -1,3 +1,6 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
+#
 # This file is part of the jebel-quant/rhiza repository
 # (https://github.com/jebel-quant/rhiza).
 #
@@ -29,7 +32,7 @@ on:
 
 jobs:
   devcontainer:
-    uses: jebel-quant/rhiza/.github/workflows/rhiza_devcontainer.yml@v1.14.3
+    uses: jebel-quant/rhiza/.github/workflows/rhiza_devcontainer.yml@v1.16.0
     permissions:
       contents: read
       packages: read   # Read-only: image is built with `push: never`, login only pulls cache
