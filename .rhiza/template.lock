@@ -1,7 +1,7 @@
-sha: 819ee4670f0ac5919470a6ee3ff349d354223a14
+sha: b10b07fe951e96aa0fd56e1fdda2d2117e3a564f
 repo: jebel-quant/rhiza
 host: github
-ref: v1.14.3
+ref: v1.17.0
 include: []
 exclude: []
 templates:
@@ -26,7 +26,6 @@ files:
 - .github/workflows/rhiza_book.yml
 - .github/workflows/rhiza_ci.yml
 - .github/workflows/rhiza_codeql.yml
-- .github/workflows/rhiza_conda_recipe.yml
 - .github/workflows/rhiza_devcontainer.yml
 - .github/workflows/rhiza_marimo.yml
 - .github/workflows/rhiza_release.yml
@@ -36,7 +35,6 @@ files:
 - .gitignore
 - .pre-commit-config.yaml
 - .python-version
-- .rhiza/scripts/conda_recipe.py
 - .rhiza/scripts/release_publish.py
 - .rhiza/semgrep.yml
 - Makefile
@@ -46,6 +44,7 @@ files:
 - docs/mkdocs-base.yml
 - pytest.ini
 - ruff.toml
+- tests/test_rhiza_imports.py
 - tests/test_rhiza_packaging.py
-synced_at: '2026-11-30T18:57:37Z'
+synced_at: '2026-12-24T13:39:40Z'
 strategy: merge

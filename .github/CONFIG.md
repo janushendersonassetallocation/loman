@@ -1,3 +1,6 @@
+<!-- Copyright (c) 2025 Jebel Quant Research -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # GitHub Actions Configuration
 
 This document describes the secrets used by the Rhiza-provided GitHub Actions workflows
@@ -97,6 +100,7 @@ Set the Actions **variable** `RELEASE_PUBLISHER` to choose package deployment:
 | --- | --- |
 | Unset or `pypi` | Existing PyPI Trusted Publishing. `PYPI_REPOSITORY_URL` (variable) and `PYPI_TOKEN` (secret) still support PyPI-compatible custom endpoints. |
 | `custom` | Run your repository-owned composite action at `.github/actions/release-publish/action.yml` (or `action.yaml`). No fallback to public PyPI. |
+| `crates` | Rust projects only: `cargo publish --workspace` with a crates.io Trusted Publishing token (OIDC), no stored secret. crates.io accepts trusted publishing only for a crate that already exists, so publish the first version by hand, then add this repository's `rhiza_release.yml` and its `release` environment as the crate's trusted publisher. Any other layer fails the release. |
 | `none` | Skip package publishing, retaining the other release outputs. |
 
 No bundle syncs the custom action path: it remains repository-owned.
@@ -117,36 +121,12 @@ omit it for private destinations and never include credentials or signed access 
 The private-package classifier still suppresses built-in PyPI uploads; `custom`
 explicitly permits private distributions. Invalid modes, missing custom actions and
 missing expected distributions fail closed. Failed required uploads prevent release
-finalization. Conda recipes are generated only after successful public PyPI publication
-with no `PYPI_REPOSITORY_URL` override.
+finalization.
 
 This is a GitHub publishing extension, not private dependency-consumption setup or a
 GitLab feature. See the
 [publisher contract](https://jebel-quant.github.io/rhiza/reference/ARCHITECTURE/#repository-owned-publishing-action)
 for details.
-
-## Conda-forge recipe generation (not publication)
-
-After a successful public PyPI upload, the release workflow's `conda` job generates a
-conda-forge `meta.yaml` with grayskull for the tagged version, checks it against the
-published sdist (version, source file, SHA256), and uploads it as the `conda-recipe`
-workflow artifact. Set the Actions **variable** `PUBLISH_CONDA` to `false` to skip this.
-Despite its name, the variable controls only *generation*. Rhiza never publishes to
-conda-forge. That happens through a conda-forge feedstock, which its maintainers review
-and merge. The job never blocks the release.
-
-To regenerate the recipe for an existing release without republishing it (the job
-failed, was skipped, or its artifact expired), run the recipe-only workflow. It has
-`contents: read` and nothing else:
-
-```bash
-gh workflow run rhiza_conda_recipe.yml -f tag=v1.2.3
-```
-
-The [conda-forge recipes guide](https://jebel-quant.github.io/rhiza/development/CONDA_FORGE/)
-covers the first submission through `conda-forge/staged-recipes` and later updates through
-the feedstock's autotick bot, including what to review and how to keep feedstock-specific
-changes.
 
 ## Private dependency secrets in other workflows
 
