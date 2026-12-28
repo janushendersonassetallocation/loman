@@ -48,7 +48,6 @@ license-files = ["LICEN[CS]E*"]
 # against them.
 dependencies = [
     "decorator >= 5.1.1",
-    "matplotlib >= 3.6.0",
     "numpy >= 1.23.2",
     "pydotplus >= 2.0.2",
     # 0.4.0 is not a behaviour floor but a 3.14 one; see the note above.
@@ -184,12 +183,9 @@ tag = false
 [tool.rhiza-task]
 mkdocs-extra-packages = ["mkdocstrings[python]", "mkdocs_graphviz<2", "."]
 
-# pip-licenses 6 also scans bundled notices. Its partial GPL match catches
-# FreeType's FTL OR GPL option in Matplotlib and the GCC runtime exception
-# and libquadmath LGPL terms in SciPy's wheel. Limit these scan exceptions
-# to the locked versions so upgrades require review. The full LICENSES.md
-# inventory still includes both packages and their bundled notices.
-license-ignore-packages = ["matplotlib:3.11.2", "scipy:1.17.1"]
+# SciPy bundles the GCC runtime exception and libquadmath LGPL terms.
+# Review the bundled notices again when the locked version changes.
+license-ignore-packages = ["scipy:1.17.1"]
 
 # rhiza v1.7.3 pins the type checker itself (Jebel-Quant/rhiza#1667) and defaults to
 # ty ==0.0.78. On this codebase that version reports 36 diagnostics -- 20
@@ -223,7 +219,6 @@ pytest-mock = "pytest_mock"
 pytest-timeout = "pytest_timeout"
 pyarrow = "pyarrow"
 zstandard = "zstandard"
-matplotlib = "matplotlib"
 pydotplus = "pydotplus"
 decorator = "decorator"
 networkx = "networkx"
@@ -236,6 +231,11 @@ traitlets = "traitlets"
 numpy = "numpy"
 ruff = "ruff"
 dill = "dill"
+
+# Tools that read pyproject.toml directly should use the same configuration
+# as Ruff's automatic discovery, including the inherited Rhiza rules.
+[tool.ruff]
+extend = ".ruff.toml"
 
 [tool.bandit]
 skips = ["B301", "B403", "B404"]

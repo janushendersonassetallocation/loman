@@ -45,7 +45,6 @@ def _(mo):
     5. Post-mortem inspection of `ERROR` nodes
     6. Pandas DataFrames as node values
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -56,7 +55,6 @@ def _(mo):
     We start with a small computation: three nodes where `c` depends on `a` and `b`.
     All three nodes use importable module-level functions, so they serialise cleanly.
     """)
-    return
 
 
 @app.cell
@@ -87,7 +85,6 @@ def _():
 @app.cell
 def _(comp):
     comp
-    return
 
 
 @app.cell(hide_code=True)
@@ -95,7 +92,6 @@ def _(mo):
     mo.md(r"""
     Save to an in-memory buffer and reload:
     """)
-    return
 
 
 @app.cell
@@ -111,7 +107,6 @@ def _(Computation, comp, io):
 @app.cell
 def _(comp_loaded):
     comp_loaded.src["c"]
-    return
 
 
 @app.cell(hide_code=True)
@@ -120,7 +115,6 @@ def _(mo):
     The output is plain JSON text — open it in any text editor to inspect it.
     Here is what the file actually looks like for this computation:
     """)
-    return
 
 
 @app.cell
@@ -128,7 +122,6 @@ def _(comp, io, json):
     _buf = io.StringIO()
     comp.write_json(_buf)
     print(json.dumps(json.loads(_buf.getvalue()), indent=2))
-    return
 
 
 @app.cell(hide_code=True)
@@ -141,7 +134,6 @@ def _(mo):
     The reloaded computation has the same values and states. The function references are
     also preserved — we can update an input and recompute:
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -150,7 +142,6 @@ def _(mo):
     The reloaded computation has the same values and states. The function references are
     also preserved — we can update an input and recompute:
     """)
-    return
 
 
 @app.cell
@@ -158,13 +149,11 @@ def _(comp_loaded):
     comp_loaded.insert("a", 5.0)
     comp_loaded.compute_all()
     comp_loaded.to_dict()
-    return
 
 
 @app.cell
 def _(comp_loaded):
     comp_loaded
-    return
 
 
 @app.cell(hide_code=True)
@@ -176,7 +165,6 @@ def _(mo):
     data, or objects that cannot be serialised. Pass `serialize=False` when adding the
     node: it will be stored as `UNINITIALIZED` in the file with no value.
     """)
-    return
 
 
 @app.cell
@@ -200,7 +188,6 @@ def _(Computation, io):
         "raw_data": comp_skip2.value("raw_data"),
         "result": comp_skip2.value("result"),
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -209,7 +196,6 @@ def _(mo):
     `db_conn` comes back as `UNINITIALIZED` — exactly as if the node had never been
     given a value — while `raw_data` and `result` round-trip perfectly.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -220,7 +206,6 @@ def _(mo):
     By default, `write_json` raises a `SerializationError` when a node's function is a
     lambda, because lambdas have no importable module path:
     """)
-    return
 
 
 @app.cell
@@ -250,7 +235,6 @@ def _(mo):
     blob inside the JSON, so lambdas and closures — including ones that capture local
     variables — round-trip intact:
     """)
-    return
 
 
 @app.cell
@@ -279,7 +263,6 @@ def _(mo):
     base64-encoded dill byte string — here is what the `func` field looks like
     (blob truncated for readability):
     """)
-    return
 
 
 @app.cell
@@ -297,7 +280,6 @@ def _(mo):
     mo.md(r"""
     Closures that capture variables from an enclosing scope also work:
     """)
-    return
 
 
 @app.cell
@@ -324,7 +306,6 @@ def _(Computation, ComputationSerializer, io, json, pprint):
     print("========================================")
     pprint(json.loads(buf_closure.getvalue()))
     comp_closure2
-    return
 
 
 @app.cell(hide_code=True)
@@ -334,7 +315,6 @@ def _(mo):
     > module-level functions when portability matters; use `use_dill_for_functions=True`
     > when convenience is more important.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -345,7 +325,6 @@ def _(mo):
     A `PINNED` node's value is locked — downstream recalculations use it but it is
     never overwritten by `compute_all`. The `PINNED` state survives a round-trip:
     """)
-    return
 
 
 @app.cell
@@ -378,7 +357,6 @@ def _(Computation, States, io):
 @app.cell
 def _(comp_pin):
     comp_pin
-    return
 
 
 @app.cell(hide_code=True)
@@ -393,7 +371,6 @@ def _(mo):
     name, because rebuilding it for real would mean importing whatever module the
     file names:
     """)
-    return
 
 
 @app.cell
@@ -420,7 +397,6 @@ def _(Computation, States, io):
     err_val = comp_err2.value("result")
     print("Exception message:", err_val.exception)
     print("Traceback (first line):", err_val.traceback.splitlines()[0])
-    return
 
 
 @app.cell(hide_code=True)
@@ -431,7 +407,6 @@ def _(mo):
     DataFrames and Series are serialised automatically using a JSON split-orientation
     format. No extra configuration needed:
     """)
-    return
 
 
 @app.cell
@@ -467,7 +442,6 @@ def _(Computation, io):
 @app.cell
 def _(buf_df, json, pprint):
     pprint(json.loads(buf_df.getvalue()))
-    return
 
 
 @app.cell(hide_code=True)
@@ -487,7 +461,6 @@ def _(mo):
     Both remain available. `write_json` is the right choice when you want a text
     file to diff; `save` is the right choice for everything else.
     """)
-    return
 
 
 @app.cell
@@ -558,7 +531,6 @@ def _(mo):
     column names and index type stay inline — only the bulk numbers move — so you
     can see what a saved run contains without reading a single blob.
     """)
-    return
 
 
 @app.cell
@@ -572,7 +544,6 @@ def _(json, manifest_of, tmp):
     print("blob table    :")
     for _entry in _manifest["blobs"]:
         print(f"  {_entry}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -592,7 +563,6 @@ def _(mo):
     readable manifest inside a zip. Only one pairing is impossible: `efficient`
     with a single JSON document, which has nowhere to put the bytes.
     """)
-    return
 
 
 @app.cell
@@ -618,7 +588,6 @@ def _(Computation, comp_big, px_frame, size_of, tmp):
         comp_big.save(str(tmp / "nope.json"), profile="efficient")
     except ValueError as _exc:
         print(f"  {str(_exc)[:150]}...")
-    return
 
 
 @app.cell(hide_code=True)
@@ -634,7 +603,6 @@ def _(mo):
     with its size, while a directory rewrites only the file that changed. The
     layout is identical either way; a `.loman` is simply that directory zipped.
     """)
-    return
 
 
 @app.cell
@@ -643,7 +611,6 @@ def _(Path, tmp):
     print("directory container layout:")
     for _f in sorted(_dir.rglob("*")):
         print(f"  {_f.relative_to(_dir)}  ({_f.stat().st_size:,} bytes)")
-    return
 
 
 @app.cell(hide_code=True)
@@ -664,7 +631,6 @@ def _(mo):
     recorded as `"none"`, so nothing is ever stored larger than it started and no
     future read pays a decompression step for nothing.
     """)
-    return
 
 
 @app.cell
@@ -685,7 +651,6 @@ def _(Computation, make_prices, manifest_of, np, size_of, tmp):
         _entry = manifest_of(_path)["blobs"][0]
         _ratio = _entry["size"] / _entry.get("stored_size", _entry["size"])
         print(f"{_label:16s} stored as {_entry['compression']:8s} {size_of(_path):>10,} bytes  ({_ratio:.1f}x)")
-    return
 
 
 @app.cell(hide_code=True)
@@ -699,7 +664,6 @@ def _(mo):
     To choose something else, pass a profile. `compression` accepts `"none"`, or
     a codec and optional level: `"zstd:1"`–`"zstd:22"`, `"zlib:1"`–`"zlib:9"`.
     """)
-    return
 
 
 @app.cell
@@ -730,7 +694,6 @@ def _(mo):
     and load. A store is **two methods**: compression, deduplication, checksums,
     blob ids and the blob table are all handled for you.
     """)
-    return
 
 
 @app.cell
@@ -785,7 +748,6 @@ def _(mo):
     on its own, so whoever loads it supplies the matching store. If they don't,
     the error says which store is missing and for which node.
     """)
-    return
 
 
 @app.cell
@@ -802,7 +764,6 @@ def _(Computation, comp_remote, json, manifest_of, tmp):
         Computation.load(str(tmp / "remote.loman"))
     except Exception as _exc:
         print(f"  load -> {type(_exc).__name__}: {str(_exc)[:110]}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -819,7 +780,6 @@ def _(mo):
     bucket in production and to a plain container in a test, with no edit to the
     graph.
     """)
-    return
 
 
 @app.cell
@@ -834,7 +794,6 @@ def _(Computation, SerializationProfile, comp_remote, px_frame, size_of, tmp):
 
     print(f"same computation, no bucket: {size_of(tmp / 'local.loman'):,} bytes")
     print(f"loads with no stores       : {Computation.load(str(tmp / 'local.loman')).v.prices.equals(px_frame)}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -844,7 +803,6 @@ def _(mo):
     can tag nodes by *what they are* and let each save decide where that kind of
     thing goes.
     """)
-    return
 
 
 @app.cell
@@ -872,7 +830,6 @@ def _(
     print("routed by tag, not by name:")
     for _entry in manifest_of(tmp / "tagged.loman")["blobs"]:
         print(f"  node {_entry['node']!r} -> store {_entry.get('store', 'container')!r}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -883,7 +840,6 @@ def _(mo):
     Because an external store is independent of the container, the two combine:
     a manifest you can open in a text editor, describing values held in a bucket.
     """)
-    return
 
 
 @app.cell
@@ -898,7 +854,6 @@ def _(BucketStore, Computation, SerializationProfile, px_frame, size_of, tmp):
     print(f"data in the bucket     : {sum(len(v) for v in _bucket.objects.values()):,} bytes")
     _back = Computation.load(str(tmp / "hybrid.json"), stores={"warehouse": _bucket})
     print(f"reload exact           : {_back.v.prices.equals(px_frame)}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -914,7 +869,6 @@ def _(mo):
     states and tags still load, so a graph can be inspected but not recalculated.
     Treat it as a mitigation, not a security boundary.
     """)
-    return
 
 
 @app.function
@@ -946,13 +900,11 @@ def _(Computation, tmp):
 @app.cell
 def _(safe):
     safe.src["b"]
-    return
 
 
 @app.cell
 def _(normal):
     normal.src["b"]
-    return
 
 
 @app.cell(hide_code=True)
@@ -979,7 +931,6 @@ def _(mo):
     resolution arrived there, and below that the values would be silently wrong
     rather than raising.
     """)
-    return
 
 
 @app.cell
@@ -995,7 +946,6 @@ def _(Computation, pd, tmp):
 
         _back = Computation.load(str(tmp / f"unit_{_unit}.loman")).v.frame
         print(f"  resolution {_unit:>2s} -> {_back.index.unit:>2s}  exact: {_back.equals(_frame)}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -1023,7 +973,6 @@ def _(mo):
     `write_dill` and `serialize=False` all behave as they did, and every new
     parameter is keyword-only with a default.
     """)
-    return
 
 
 @app.cell

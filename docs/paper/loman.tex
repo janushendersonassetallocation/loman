@@ -715,8 +715,8 @@ file, and recovery becomes an \code{insert} of the corrected input followed by a
 \code{comp.draw()} renders the graph through GraphViz via \code{pydotplus}.
 Rendering is organised as composable \code{NodeFormatter} objects:
 \code{ColorByState} applies the palette of Table~\ref{tab:states};
-\code{ColorByTiming} shades by elapsed time using a \code{matplotlib}
-\cite{matplotlib} colormap, which turns the graph into a profile;
+\code{ColorByTiming} shades by elapsed time using a built-in gradient
+or a caller-supplied colormap such as those from Matplotlib~\cite{matplotlib};
 \code{ShapeByType} distinguishes inputs from calculations; and
 \code{StandardGroup} maps the \code{group} attribute and the path hierarchy onto
 GraphViz subgraph clusters. A \code{StandardStylingOverrides} formatter applies
@@ -777,7 +777,7 @@ containing one cannot round-trip its functions through \code{save}.
 The distributable package lives under \code{src/loman/} and comprises roughly
 10{,}400 lines of Python across the modules in Table~\ref{tab:modules}. It
 targets Python 3.11 and above. The required dependencies are \code{networkx},
-\code{pandas}~($\geq$~2.0), \code{numpy}, \code{matplotlib}, \code{pydotplus},
+\code{pandas}~($\geq$~2.0), \code{numpy}, \code{pydotplus},
 \code{dill}, \code{attrs}~($\geq$~25), \code{decorator} and
 \code{zstandard}~($\geq$~0.22). Two extras are optional: \code{ui} pulls in
 \code{anywidget} and \code{traitlets} for the widget of

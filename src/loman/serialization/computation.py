@@ -8,7 +8,7 @@ import json
 import warnings
 import zipfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, TextIO
+from typing import Any, ClassVar, NamedTuple, TextIO
 
 from loman.consts import EdgeAttributes, NodeAttributes, States, SystemTags
 from loman.exception import SerializationError
@@ -41,9 +41,6 @@ from .transformer import (
     UntransformableTypeError,
 )
 from .values import register_value_transformers
-
-if TYPE_CHECKING:
-    pass
 
 # Serialization format version — bump when the schema changes.
 #

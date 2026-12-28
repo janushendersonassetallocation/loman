@@ -6,16 +6,14 @@ import sys
 import tempfile
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol, runtime_checkable
 
-import matplotlib as mpl
 import networkx as nx
 import numpy as np
 import pandas as pd
 import pydotplus
-from matplotlib.colors import Colormap
 
 from .consts import NodeAttributes, NodeTransformations, States
 from .graph_utils import contract_node
@@ -23,6 +21,9 @@ from .nodekey import Name, NodeKey, is_pattern, match_pattern, to_nodekey
 
 if TYPE_CHECKING:
     from .computeengine import Computation
+
+
+Colormap = Callable[[float], Sequence[float]]
 
 
 @runtime_checkable
@@ -92,7 +93,7 @@ class NodeFormatter(ABC):
             state_cmap = cmap if isinstance(cmap, dict) else None
             node_formatters.append(ColorByState(state_cmap))  # type: ignore[arg-type]
         elif colors == "timing":
-            timing_cmap = cmap if isinstance(cmap, Colormap) else None
+            timing_cmap = None if isinstance(cmap, dict) else cmap
             node_formatters.append(ColorByTiming(timing_cmap))
         else:
             msg = f"{colors} is not a valid loman colors parameter for visualization"
@@ -158,14 +159,27 @@ class ColorByState(NodeFormatter):
         return {"style": "filled", "fillcolor": self.state_colors[state]}
 
 
+def _timing_color(value: float) -> tuple[float, float, float, float]:
+    """Sample the original 256-step green, yellow and red timing gradient."""
+    if np.isnan(value):
+        return (0.0, 0.0, 0.0, 0.0)
+    # Map each bin to its position between the first and last samples.
+    position = int(min(max(value, 0.0) * 256, 255)) / 255
+    green, yellow, red = (21, 176, 26), (255, 255, 20), (229, 0, 0)
+    if position < 0.5:
+        start, end, weight = green, yellow, 2 * position
+    else:
+        start, end, weight = yellow, red, 2 * position - 1
+    r, g, b = ((a + (b - a) * weight) / 255 for a, b in zip(start, end, strict=True))
+    return r, g, b, 1.0
+
+
 class ColorByTiming(NodeFormatter):
     """Node formatter that colors nodes based on their execution timing."""
 
     def __init__(self, cmap: Colormap | None = None) -> None:
         """Initialize with an optional colormap for timing visualization."""
-        if cmap is None:
-            cmap = mpl.colors.LinearSegmentedColormap.from_list("blend", ["#15b01a", "#ffff14", "#e50000"])
-        self.cmap = cmap
+        self.cmap = _timing_color if cmap is None else cmap
         self.min_duration: float = float("nan")
         self.max_duration: float = float("nan")
 
@@ -190,7 +204,8 @@ class ColorByTiming(NodeFormatter):
             else:
                 duration = timing_data.duration
                 norm_duration: float = (duration - self.min_duration) / max(1e-8, self.max_duration - self.min_duration)
-                col = mpl.colors.rgb2hex(self.cmap(norm_duration))
+                rgb = self.cmap(norm_duration)[:3]
+                col = "#" + "".join(f"{round(channel * 255):02x}" for channel in rgb)
             return {"style": "filled", "fillcolor": col}
         return None
 

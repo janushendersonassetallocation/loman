@@ -4,8 +4,8 @@ Loman provides tools for creating and managing dependency-aware computation grap
 where nodes represent data or calculations, and edges represent dependencies.
 """
 
-import loman.util as util
 import loman.visualization as viz
+from loman import util
 from loman.computeengine import (
     C,
     Computation,
@@ -32,7 +32,16 @@ from loman.exception import (
 from loman.nodekey import Name, Names, NodeKey, to_nodekey
 from loman.planning import ExecutionPlan, ValidationReport
 from loman.serialization import ComputationSerializer, SerializationProfile
-from loman.util import BlockContext, BlockFeature, FanIn, FanOut, IdNode, InputValue, PlannedNode, Positional
+from loman.util import (
+    BlockContext,
+    BlockFeature,
+    FanIn,
+    FanOut,
+    IdNode,
+    InputValue,
+    PlannedNode,
+    Positional,
+)
 from loman.visualization import GraphView
 
 # Backward compatibility alias

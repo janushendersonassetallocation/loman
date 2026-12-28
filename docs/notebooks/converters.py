@@ -38,7 +38,6 @@ def _(mo):
     This notebook has a few interactive controls. Run it top to bottom, then edit the
     inputs to see how each node reacts.
     """)
-    return
 
 
 @app.cell
@@ -74,7 +73,6 @@ def _(mo):
 
     Type a value below. It is inserted as a **string**, but the node stores a `float`.
     """)
-    return
 
 
 @app.cell
@@ -98,7 +96,6 @@ def _(Computation, node_report, raw_input_box):
         coerce_outcome = f"insert raised {type(exc).__name__}: {exc}"
 
     {"outcome": coerce_outcome, "nodes": node_report(coerce, "quantity", "doubled")}
-    return
 
 
 @app.cell(hide_code=True)
@@ -115,7 +112,6 @@ def _(mo):
 
     Below, the lambda returns an `int`. The node holds a `float`.
     """)
-    return
 
 
 @app.cell
@@ -125,7 +121,6 @@ def _(Computation, node_report):
     computed.add_node("b", lambda a: a + 1, converter=float)
     computed.compute_all()
     node_report(computed, "a", "b")
-    return
 
 
 @app.cell(hide_code=True)
@@ -143,7 +138,6 @@ def _(mo):
     The important discipline: **return the value when it passes**. A validator that
     forgets to return silently replaces the node's value with `None`.
     """)
-    return
 
 
 @app.cell
@@ -173,7 +167,6 @@ def _(Computation, node_report, size_slider):
         validate_outcome = f"rejected — insert raised {type(exc).__name__}: {exc}"
 
     {"outcome": validate_outcome, "nodes": node_report(validated, "size", "area")}
-    return
 
 
 @app.cell(hide_code=True)
@@ -189,7 +182,6 @@ def _(mo):
     the result is usable. A trade ticket arriving as text is a good example — each field
     is parsed and checked as it enters the graph.
     """)
-    return
 
 
 @app.cell
@@ -235,7 +227,6 @@ def _(Computation, node_report, ticket_currency, ticket_notional):
         "rejected": ticket_errors or "nothing rejected",
         "nodes": node_report(ticket, "notional", "currency", "description"),
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -266,7 +257,6 @@ def _(mo):
     Below, the same `positive` validator fails on a *computed* value. `compute_all()`
     returns normally, and the healthy branch still finishes.
     """)
-    return
 
 
 @app.cell
@@ -294,13 +284,11 @@ def _(mo):
     left in `ERROR` by a failed conversion is reported by `validate()` exactly like any
     other failed node, so the usual diagnostics apply.
     """)
-    return
 
 
 @app.cell
 def _(compute_fail):
     compute_fail.validate().to_df()
-    return
 
 
 @app.cell(hide_code=True)
@@ -324,7 +312,6 @@ def _(mo):
 
     The cell below demonstrates all three.
     """)
-    return
 
 
 @app.cell
@@ -368,7 +355,6 @@ def _(Computation):
         "saving a lambda converter": lambda_outcome,
         "inside a block added with add_block": type(host.v["blk/z"]).__name__,
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -395,7 +381,6 @@ def _(mo):
     See also the [Converters and Validation](../user/features/creating/converters_and_validation/)
     page in the user guide.
     """)
-    return
 
 
 if __name__ == "__main__":

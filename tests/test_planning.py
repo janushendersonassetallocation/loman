@@ -5,7 +5,13 @@ from concurrent.futures import Executor
 import pandas as pd
 import pytest
 
-from loman import Computation, ExecutionPlan, NonExistentNodeError, States, ValidationReport
+from loman import (
+    Computation,
+    ExecutionPlan,
+    NonExistentNodeError,
+    States,
+    ValidationReport,
+)
 from loman.consts import NodeAttributes
 from loman.nodekey import NodeKey, to_nodekey
 
