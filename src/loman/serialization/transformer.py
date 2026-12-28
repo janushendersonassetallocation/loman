@@ -143,13 +143,32 @@ class SimpleTransformer(CustomTransformer):
 
     Implementing :class:`CustomTransformer` directly means a subclass with three
     members. When the encoding is just "turn it into a dict and back", this saves
-    the ceremony::
+    the ceremony. Register it on a serializer, and pass that serializer to
+    both ends::
 
-        point_transformer = SimpleTransformer(
-            "point", Point,
-            to_dict=lambda p: {"x": p.x, "y": p.y},
-            from_dict=lambda d: Point(d["x"], d["y"]),
-        )
+        >>> import os, tempfile
+        >>> from loman import Computation
+        >>> from loman.serialization import ComputationSerializer
+        >>> class Point:
+        ...     def __init__(self, x, y):
+        ...         self.x, self.y = x, y
+        ...     def __repr__(self):
+        ...         return f"Point({self.x}, {self.y})"
+        >>> point_transformer = SimpleTransformer(
+        ...     "point", Point,
+        ...     to_dict=lambda p: {"x": p.x, "y": p.y},
+        ...     from_dict=lambda d: Point(d["x"], d["y"]),
+        ... )
+        >>> serializer = ComputationSerializer()
+        >>> serializer.register(point_transformer)
+        >>> tmp = tempfile.TemporaryDirectory()
+        >>> path = os.path.join(tmp.name, 'run.loman')
+        >>> comp = Computation()
+        >>> comp.add_node('p', value=Point(1, 2))
+        >>> comp.save(path, serializer=serializer)
+        >>> Computation.load(path, serializer=serializer).v.p
+        Point(1, 2)
+        >>> tmp.cleanup()
 
     The callables receive and return plain values; nested values are *not*
     transformed automatically. Subclass :class:`CustomTransformer` directly when
