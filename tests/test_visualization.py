@@ -545,8 +545,27 @@ class TestColorByTiming:
 
         cbt.calibrate([node1, node2])
         result = cbt.format(nk1, [node1], False)
-        assert "fillcolor" in result
-        assert result["fillcolor"] != "#FFFFFF"
+        assert result["fillcolor"] == "#15b01a"
+        assert cbt.format(nk2, [node2], False)["fillcolor"] == "#e50000"
+
+    @pytest.mark.parametrize(("duration", "expected"), [(0.25, "#8ad817"), (0.5, "#fffe14"), (0.75, "#f27e0a")])
+    def test_timing_gradient(self, duration, expected):
+        """Intermediate colors retain the original 256-bin sampling."""
+        formatter = ColorByTiming()
+        formatter.min_duration, formatter.max_duration = 0.0, 1.0
+        key = NodeKey(("task",))
+        timing = TimingData(datetime.now(), datetime.now(), duration)
+        node = Node(key, key, {NodeAttributes.TIMING: timing})
+        assert formatter.format(key, [node], False)["fillcolor"] == expected
+
+    def test_custom_timing_colormap(self):
+        """Accept a Matplotlib-style callable and ignore the alpha channel."""
+        formatter = NodeFormatter.create(colors="timing", cmap=lambda x: (x, 0.5, 1.0, 0.25))
+        key = NodeKey(("task",))
+        timing = TimingData(datetime.now(), datetime.now(), 0.1)
+        node = Node(key, key, {NodeAttributes.TIMING: timing})
+        formatter.calibrate([node])
+        assert formatter.format(key, [node], False)["fillcolor"] == "#0080ff"
 
     def test_color_by_timing_with_timing_data(self):
         """Test ColorByTiming with timing data."""
