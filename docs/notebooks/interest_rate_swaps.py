@@ -57,7 +57,6 @@ def _(mo):
 
     Our BaseIRCurve class leaves the definition of $r$ blank, but otherwise fleshes out the methods we'll need, including methods to PV a set of cashflows, and also to plot the continuously-compounded forward rate, 3M FRA rates, and spot swap rates (once we define swap_rate, further below).
     """)
-    return
 
 
 @app.cell
@@ -102,7 +101,6 @@ def _(mo):
     mo.md(r"""
     The FlatIRCurve class fills out the definitions of r and r_quad. $r(t)$ is piece-wise flat, and hence its integral is piecewise linear. Together with the methods defined by BaseIRCurve we will now have a basic but functional interest rate curve.
     """)
-    return
 
 
 @app.cell
@@ -131,7 +129,6 @@ def _(mo):
     mo.md(r"""
     Finally, we'll need to set up some functions to calculate quarterly FRAs and discount them to calculate PVs of the fixed and floating legs of swaps, as well as the swap rate.
     """)
-    return
 
 
 @app.cell
@@ -166,7 +163,6 @@ def _(mo):
 
     Up until 2008, it was standard to use the LIBOR curve for both projection of LIBOR swap cashflows *and* for discounting those cashflows. We set up a Loman computation with inputs **usd_libor_ts**, a set of swap maturities, and **usd_libor_c_rate** a set of continuous compounding rates for each period. From those, we create a curve object **usd_libor_curve**, and then calculate swap rates using that curve for both projection and discounting, in **usd_libor_swap_rates**.
     """)
-    return
 
 
 @app.cell
@@ -194,7 +190,6 @@ def _(mo):
     mo.md(r"""
     If we calculate all the nodes in Loman, we can plot the curve. Because we set all the continuously compounding rates to 3%, it's not a very interesting curve yet.
     """)
-    return
 
 
 @app.cell
@@ -207,7 +202,6 @@ def _(comp, np, plt, swap_rate):
     plt.plot(ts_plot, np.vectorize(swap_rate)(0, ts_plot, 0.25, curve, curve), label="Swap Rate")
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -215,7 +209,6 @@ def _(mo):
     mo.md(r"""
     Now, to help calibrate our curve, we add a node that is market swap rates (**usd_libor_mkt_swap_rates**), and calculate the difference between the rates our curve is producing, and the market rates we are trying to fit to, in **usd_libor_fitting_error**.
     """)
-    return
 
 
 @app.cell
@@ -228,7 +221,6 @@ def _(comp, np):
         "usd_libor_fitting_error",
         lambda usd_libor_swap_rates, usd_libor_mkt_swap_rates: usd_libor_swap_rates - usd_libor_mkt_swap_rates,
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -236,7 +228,6 @@ def _(mo):
     mo.md(r"""
     To calibrate our curve, we use a minimizer from scipy. Our objective function is to insert a trial set of continuously-compounded rates into the input **usd_libor_c_rates**, calculate the error vector **usd_libor_fitting_error** using Loman, and then return the sum of the squares (scaled appropriately for the solver). Our initial guess is taken from the current set of rates in **usd_libor_c_rates**.
     """)
-    return
 
 
 @app.cell
@@ -257,7 +248,6 @@ def _(mo):
     mo.md(r"""
     The solver indicates that it rans successfully with 275 evaluations, so we insert its solution set of input rates into the computation (solvers aren't required that their last evaluation be the solution value), re-compute everything, and plot the resulting curve. We also show the market swap rates so we can see our calibration was successful.
     """)
-    return
 
 
 @app.cell
@@ -274,7 +264,6 @@ def _(comp, np, plt, res, swap_rate):
     plt.scatter(comp.value("usd_libor_ts"), comp.value("usd_libor_mkt_swap_rates"), label="Mkt Swap Rates")
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -286,7 +275,6 @@ def _(mo):
 
     We define a swap as a collection of named parameters, create a function to value them, and add a node **portfolio** to our computation, which is a set of swaps
     """)
-    return
 
 
 @app.cell
@@ -308,7 +296,6 @@ def _(mo):
     mo.md(r"""
     To value our portfolio, we simply apply our valuation function to each position in our portfolio, and Loman gives us an array back, with the value of each position
     """)
-    return
 
 
 @app.cell
@@ -318,14 +305,12 @@ def _(comp, swap_pv):
         lambda portfolio, usd_libor_curve: [swap_pv(swap, usd_libor_curve, usd_libor_curve) for swap in portfolio],
     )
     comp.draw(graph_attr={"size": "12"})
-    return
 
 
 @app.cell
 def _(comp):
     comp.compute_all()
     comp.value("portfolio_val")
-    return
 
 
 @app.cell(hide_code=True)
@@ -335,7 +320,6 @@ def _(mo):
 
     Since 2008, the spread between LIBOR and OIS has been material, and it is standard practice to calibrate curves to LIBOR swaps and LIBOR-OIS basis swaps, say. To start, we'll need some inputs, a curve, and the market rates.
     """)
-    return
 
 
 @app.cell
@@ -346,7 +330,6 @@ def _(FlatIRCurve, comp, np):
     comp.add_node(
         "usd_libor_ois_mkt_spreads", value=np.array([24.2, 26, 27.2, 29, 30.9, 33.4, 36.4, 38, 39.8]) / 10000.0
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -356,7 +339,6 @@ def _(mo):
 
     $$PV_\text{LIBOR float leg} = PV_\text{OIS float leg} + s \times PV_\text{OIS 1bp fixed leg}$$
     """)
-    return
 
 
 @app.cell
@@ -374,7 +356,6 @@ def _(mo):
     mo.md(r"""
     We use that function to calculate LIBOR-OIS spreads using our two curves, as well as another fitting error vector that we will use in calibration.
     """)
-    return
 
 
 @app.cell
@@ -390,7 +371,6 @@ def _(comp, np, swap_spread):
         "usd_libor_ois_fitting_error",
         lambda usd_libor_ois_spreads, usd_libor_ois_mkt_spreads: usd_libor_ois_spreads - usd_libor_ois_mkt_spreads,
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -398,7 +378,6 @@ def _(mo):
     mo.md(r"""
     We should also update our LIBOR swap rate calculation to use our OIS curve for discounting:
     """)
-    return
 
 
 @app.cell
@@ -409,7 +388,6 @@ def _(comp, np, swap_rate):
             0, usd_libor_ts, 0.25, usd_libor_curve, usd_ois_curve
         ),
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -417,7 +395,6 @@ def _(mo):
     mo.md(r"""
     Finally, for our calibration, it would be more convenient if we could just insert one vector, containing both LIBOR and OIS inputs, and have those feed through into **usd_libor_c_rates** and **usd_ois_c_rates**. Thanks to Loman, we can do this by giving them a common parent node. If we later want to insert values directly into **usd_libor_c_rates** and **usd_ois_c_rates**, then we can do that too, even though they are calculation nodes. We also define a node  **usd_fitting_error** to collect the fitting error vectors.
     """)
-    return
 
 
 @app.cell
@@ -432,7 +409,6 @@ def _(comp, np):
         ),
     )
     comp.draw(graph_attr={"size": "12"})
-    return
 
 
 @app.cell(hide_code=True)
@@ -444,7 +420,6 @@ def _(mo):
 
     We can just apply the same method as before. Having the solver insert sets of inputs, and iterate until it has minimized the error. This time, the set of inputs that it is adjusting flow into the construction of two separate curves, **usd_ois_curve**, and **usd_libor_curve**.
     """)
-    return
 
 
 @app.cell
@@ -463,7 +438,6 @@ def _(comp, minimize, np):
 def _(comp, res_dual):
     comp.insert("usd_c_rates", res_dual.x)
     comp.compute_all()
-    return
 
 
 @app.cell(hide_code=True)
@@ -471,7 +445,6 @@ def _(mo):
     mo.md(r"""
     Finally, we can plot LIBOR-OIS spreads from our dual boot-strapped curve, as well as LIBOR and OIS swap rates, to check the calibration.
     """)
-    return
 
 
 @app.cell
@@ -484,7 +457,6 @@ def _(comp, np, plt, swap_spread):
     plt.scatter(comp.value("usd_ois_ts"), comp.value("usd_libor_ois_mkt_spreads"), label="Market LIBOR-OIS Spreads")
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell
@@ -498,7 +470,6 @@ def _(comp, np, plt, swap_rate):
     plt.scatter(comp.value("usd_libor_ts"), comp.value("usd_libor_mkt_swap_rates"), label="Mkt Swap Rates")
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell
@@ -510,7 +481,6 @@ def _(comp, np, plt, swap_rate):
     plt.plot(ts_ois, np.vectorize(swap_rate)(0, ts_ois, 0.25, ois_curve_plot, ois_curve_plot), label="Swap Rate")
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -524,7 +494,6 @@ def _(mo):
 
     By design, Loman lets us redefine the function that calculates portfolio_val and have it depend on **curveset** rather than **usd_libor_curve**, and the Swap instruments themselves direct curves to take from **curveset** to perform valuation.
     """)
-    return
 
 
 @app.cell
@@ -554,7 +523,6 @@ def _(comp, namedtuple, np, swap_pv):
         ],
     )
     comp.draw(graph_attr={"size": "12"})
-    return
 
 
 @app.cell(hide_code=True)
@@ -562,14 +530,12 @@ def _(mo):
     mo.md(r"""
     Finally, we can see that our valuation is close but materially different to the previous LIBOR-only curve's result (86,395 and -274,086), exactly as we expect.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.compute("portfolio_val")
     comp.value("portfolio_val")
-    return
 
 
 @app.cell(hide_code=True)
@@ -589,7 +555,6 @@ def _(mo):
 
     First things first, we need to define how to create a perturbed curve, using the recipe above. Note that once we've defined r and r_quad, everything else will flow through
     """)
-    return
 
 
 @app.cell
@@ -616,7 +581,6 @@ def _(mo):
     mo.md(r"""
     To test this is working, we can see what happens when we bump the continuously-compounded rate by 5% between years 5 and 10 for example.
     """)
-    return
 
 
 @app.cell
@@ -628,7 +592,6 @@ def _(comp, create_perturbed_curve, np, plt, swap_rate):
     plt.plot(ts_pert, np.vectorize(swap_rate)(0, ts_pert, 0.25, perturbed_test, perturbed_test), label="Swap Rate")
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -636,7 +599,6 @@ def _(mo):
     mo.md(r"""
     That looks as we expect, so we can go ahead and add our new nodes:
     """)
-    return
 
 
 @app.cell
@@ -658,7 +620,6 @@ def _(comp, create_perturbed_curve, np):
     comp.add_node("curveset", create_curveset_perturbed)
 
     comp.draw(graph_attr={"size": "12"})
-    return
 
 
 @app.cell(hide_code=True)
@@ -666,7 +627,6 @@ def _(mo):
     mo.md(r"""
     We can iterate over each year, and see the sensitivity of the portfolio to a change of 1bp in the forward swap rate for that year:
     """)
-    return
 
 
 @app.cell
@@ -688,7 +648,6 @@ def _(comp, np, plt, swap_rate):
 
     plt.bar(ts_risk, delta_value.sum(axis=1), np.diff(np.concatenate([[0], ts_risk])))
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -706,7 +665,6 @@ def _(mo):
 
     In short, we have only scratched the surface of what is possible with Loman with this example, and we look forward to further exploration in the future.
     """)
-    return
 
 
 if __name__ == "__main__":

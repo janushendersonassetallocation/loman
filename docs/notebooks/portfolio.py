@@ -43,7 +43,6 @@ def _(mo):
 
     Ok, let's get going! We start, as usual, by creating a Loman Computation object, which we shall populate with data and calculations:
     """)
-    return
 
 
 @app.cell
@@ -61,7 +60,6 @@ def _(mo):
 
     The portfolio itself consist of 5 equities from an arbitrary [CNN Money article](http://money.cnn.com/2016/12/28/investing/stocks-to-buy-2017/), together with a short S&P E-mini future to approximately hedge overall market exposure. (Our choice of article should not be construed as a recommendation for or against the content of that article, or the site as a whole).
     """)
-    return
 
 
 @app.cell
@@ -76,7 +74,6 @@ def _(comp):
     Cash,USD,2000,
     """
     comp.add_node("holdings", value=holdings)
-    return
 
 
 @app.cell(hide_code=True)
@@ -90,7 +87,6 @@ def _(mo):
 
     Here we use the `@loman.node` decorator to create a new node, called **df_holdings**, which will be calculated from the node **holdings** that we defined above. The function simply reads the CSV data into a Pandas dataframe.
     """)
-    return
 
 
 @app.cell
@@ -113,13 +109,11 @@ def _(mo):
     mo.md(r"""
     We can easily see the structure of a computation, although at this stage it is pretty simple. There is a node **holdings**, in dark green because we set its value, and so it is up-to-date. And there is a second node **df_holdings**, which depends on **holdings**, as shown by the arrow. The lighter green color tells us the **df_holdings** is computable, but not currently up-to-date, which we expect, as we have not told Loman to calculate it yet.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp
-    return
 
 
 @app.cell(hide_code=True)
@@ -127,14 +121,12 @@ def _(mo):
     mo.md(r"""
     So we can go ahead and calculate **df_holdings** and check that it looks correct. Computation objects have an attribute-based accessor, `v`, which allows us to see the value of any node. It also works great with the auto-complete in interactive environments, such as IPython Notebook.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.compute("df_holdings")
     comp.v.df_holdings
-    return
 
 
 @app.cell(hide_code=True)
@@ -148,7 +140,6 @@ def _(mo):
 
     We use a single function for calculating each of the nodes, and provide different values to the `type` parameter. As before, the Loman knows that the df_holdings argument will be populated from the **df_holdings** node. We use the `kwds` parameter to `add_node` to tell Loman that the parameter `type` should be a constant, rather than taken from a node. Thus the **df_holdings_equity** node will be calculated using the **df_holdings** node, and the constant `'Equity'`, and so on.
     """)
-    return
 
 
 @app.cell
@@ -159,7 +150,6 @@ def _(comp, loman):
     comp.add_node("df_holdings_equity", filter_df, kwds={"type": loman.C("Equity")})
     comp.add_node("df_holdings_future", filter_df, kwds={"type": loman.C("Future")})
     comp.add_node("df_holdings_cash", filter_df, kwds={"type": loman.C("Cash")})
-    return
 
 
 @app.cell(hide_code=True)
@@ -167,26 +157,22 @@ def _(mo):
     mo.md(r"""
     As before, we can compute nodes and inspect the results to make sure they are as we expect:
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.compute_all()
     comp.v.df_holdings_equity
-    return
 
 
 @app.cell
 def _(comp):
     comp.v.df_holdings_future
-    return
 
 
 @app.cell
 def _(comp):
     comp.v.df_holdings_cash
-    return
 
 
 @app.cell(hide_code=True)
@@ -200,7 +186,6 @@ def _(mo):
 
     We add node **df_equity_yql_data_yahoo**, and we populate it by applying the function `get_yahoo_equity_data` to each Symbol in **df_holdings_equity**, the DataFrame with our equity holdings, in turn. The yahoo_finance library returns a dictionary, for each symbol, so we turn each of those into a row, and **df_equity_yql_data_yahoo** will contain a DataFrame.
     """)
-    return
 
 
 @app.cell
@@ -222,22 +207,18 @@ def _(comp, loman, pd):
     def df_equity_yql_data_yahoo(df_holdings_equity):
         return df_holdings_equity.Symbol.apply(get_yahoo_equity_data)
 
-    return
-
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     As before, we can compute and inspect the node to see what it contains. Yahoo returns a large number of fields, and we capture them all. For now, we will only use a small number of those fields, but there is no extra cost to capture them, and they may be useful for other calculations that we would want to add in the future - for example, we may want to calculate sets of alerts as prices fall below certain moving averages, say.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.compute_all()
     comp.v.df_equity_yql_data_yahoo
-    return
 
 
 @app.cell(hide_code=True)
@@ -245,7 +226,6 @@ def _(mo):
     mo.md(r"""
     ### Scraping Equity Betas
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -255,7 +235,6 @@ def _(mo):
 
     We use the same strategy of iterating over each Symbol in **df_holdings_equity**, this time applying the function `scrape_yahoo_data` to get a web page and read beta from it.
     """)
-    return
 
 
 @app.cell
@@ -276,22 +255,18 @@ def _(comp, loman, pd):
     def df_equity_scraped_data_yahoo(df_holdings_equity):
         return df_holdings_equity.Symbol.apply(scrape_yahoo_data)
 
-    return
-
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     And again, we quickly compute and inspect the result.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.compute_all()
     comp.v.df_equity_scraped_data_yahoo
-    return
 
 
 @app.cell(hide_code=True)
@@ -299,7 +274,6 @@ def _(mo):
     mo.md(r"""
     ### Futures Prices
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -307,7 +281,6 @@ def _(mo):
     mo.md(r"""
     The parsing of futures prices from scrapes of the CME's website is slightly more onerous, requiring the future code to be parsed from an attribute using a regex. To move the exposition along, we won't cover it in detail, but just show that the DataFrame of prices we obtain is sensible:
     """)
-    return
 
 
 @app.cell
@@ -390,7 +363,6 @@ def _(comp, loman, pd):
 def _(comp):
     comp.compute_all()
     comp.v.df_future_prices
-    return
 
 
 @app.cell(hide_code=True)
@@ -398,7 +370,6 @@ def _(mo):
     mo.md(r"""
     We also need some static data for futures. In this case we need two things: First, the contract unit i.e. the dollar amount of each point move in the index. And secondly, the beta, which in this case (glossing over technicalities) is 1, since the underlying of the future is the index itself. In a real system, this data would be stored in a database or security master system, which we could of course access from Loman. To keep this example self-contained, here we hardcode our static data, and insert it into a node **df_future_static_data**.
     """)
-    return
 
 
 @app.cell
@@ -412,7 +383,6 @@ def _(comp, pd):
     ]
     df = pd.DataFrame(data, columns=["Symbol", "UnitAmount", "UnitCurrency", "Beta"])
     comp.add_node("df_future_static_data", value=df)
-    return
 
 
 @app.cell(hide_code=True)
@@ -430,7 +400,6 @@ def _(mo):
 
     As always, we check the results as we go.
     """)
-    return
 
 
 @app.cell
@@ -460,7 +429,6 @@ def _(comp, loman, pd):
 
     comp.compute_all()
     comp.v.df_equity_pnl
-    return
 
 
 @app.cell(hide_code=True)
@@ -468,7 +436,6 @@ def _(mo):
     mo.md(r"""
     The process is very similar for futures. **df_future_pnl** is created by merging the holdings, price and static data in **df_holdings_future**, **df_future_prices** and **df_future_static_data** respectively. We again calculate each of the P&L and exposure measures that we would like to see, but note that the treatment for futures is different. For example, intraday P&L is calculated as $(\text{Last Price} - \text{Close Price}) \times \text{Quantity} \times \text{Contract Unit}$.
     """)
-    return
 
 
 @app.cell
@@ -499,7 +466,6 @@ def _(comp, loman, pd):
 
     comp.compute_all()
     comp.v.df_future_pnl
-    return
 
 
 @app.cell(hide_code=True)
@@ -507,7 +473,6 @@ def _(mo):
     mo.md(r"""
     The calculations for the cash component are more basic, as cash has no exposure by these measures:
     """)
-    return
 
 
 @app.cell
@@ -525,7 +490,6 @@ def _(comp, loman, np):
 
     comp.compute_all()
     comp.v.df_cash_pnl
-    return
 
 
 @app.cell(hide_code=True)
@@ -533,7 +497,6 @@ def _(mo):
     mo.md(r"""
     Finally, we add a node **df_pnl**, where we take all the rows from the equity, future and cash P&L and exposure DataFrames in **df_equity_pnl**, **df_future_pnl** and **df_cash_pnl** respectively. This gives us a position-by-position P&L report.
     """)
-    return
 
 
 @app.cell
@@ -562,7 +525,6 @@ def _(comp, loman, pd):
 
     comp.compute_all()
     comp.v.df_pnl
-    return
 
 
 @app.cell(hide_code=True)
@@ -570,19 +532,16 @@ def _(mo):
     mo.md(r"""
     From there, various aggregations are possible. For example, we can easily see intraday P&L, and inception-to-date P&L:
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.v.df_pnl.PNL_Day.sum()
-    return
 
 
 @app.cell
 def _(comp):
     comp.v.df_pnl.PNL_ITD.sum()
-    return
 
 
 @app.cell(hide_code=True)
@@ -590,13 +549,11 @@ def _(mo):
     mo.md(r"""
     As well as seeing our exposure, and beta-adjusted exposure metrics across the whole portfolio.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.v.df_pnl[["CurrentExposure", "CurrentBetaAdjExposure"]].sum()
-    return
 
 
 @app.cell(hide_code=True)
@@ -604,7 +561,6 @@ def _(mo):
     mo.md(r"""
     We could even put the aggregated data itself into new nodes.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -614,13 +570,11 @@ def _(mo):
 
     The first thing to point out is that our computation is now both reasonably complex, but very logically laid out:
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.draw()
-    return
 
 
 @app.cell(hide_code=True)
@@ -642,7 +596,6 @@ def _(mo):
 
     That brings us to the end of this example. We looked at how to use Loman to create a basic valuation system for a limited portfolio. In doing so, we explored several tangible benefits that we hope make life easier for quant practitioners.
     """)
-    return
 
 
 @app.cell

@@ -30,7 +30,6 @@ def _(mo):
     The widget follows its computation through `Computation.subscribe()`. It is
     never recreated, and no separate web server is running.
     """)
-    return
 
 
 @app.cell
@@ -152,7 +151,6 @@ def _(mo):
     The graph has no page of its own — Graphviz is told to paint none — so it
     sits directly on marimo's background and follows the notebook's theme.
     """)
-    return
 
 
 @app.cell
@@ -168,7 +166,6 @@ def _(mo, widget_ui):
     # page falls back to the rendered SVG. A live kernel gets the real widget.
     _static_export = "data:text/javascript" in widget_ui.text
     mo.Html(widget_ui.widget.graph_svg) if _static_export else widget_ui
-    return
 
 
 @app.cell(hide_code=True)
@@ -202,7 +199,6 @@ def _(mo):
     on marimo and break Jupyter — so it publishes the node name and the cell
     below renders it with marimo's own table.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -222,7 +218,6 @@ def _(mo, widget, widget_ui):
             ]
         )
     full_view_panel
-    return
 
 
 @app.cell(hide_code=True)
@@ -234,7 +229,6 @@ def _(mo):
     Python.** That is what makes it a dashboard component rather than a walled
     garden. Click any node and this panel follows.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -253,7 +247,6 @@ def _(book, mo, widget, widget_ui):
             ]
         )
     selection_panel
-    return
 
 
 @app.cell(hide_code=True)
@@ -268,7 +261,6 @@ def _(mo):
     State-only changes repaint the existing picture in place — no relayout, no
     nodes jumping about. Only structural changes re-run Graphviz.
     """)
-    return
 
 
 @app.cell
@@ -282,7 +274,6 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(auto_compute, mo, quantity, shock):
     mo.hstack([quantity, shock, auto_compute], justify="start", gap=2)
-    return
 
 
 @app.cell
@@ -293,7 +284,6 @@ def _(auto_compute, book, quantity, shock, widget):
     book.insert_many([("position/quantity", int(quantity.value)), ("risk/shock", float(shock.value))])
     if auto_compute.value:
         book.compute_all()
-    return
 
 
 @app.cell(hide_code=True)
@@ -305,7 +295,6 @@ def _(mo):
     outermost public mutation publishes one batched event, so `insert_many()`
     and `compute_all()` produce a single row each rather than one per node.
     """)
-    return
 
 
 @app.cell
@@ -333,7 +322,6 @@ def _(book, mo):
 @app.cell(hide_code=True)
 def _(get_event_log, mo):
     mo.ui.table(list(reversed(get_event_log()[-8:])), selection=None, pagination=False)
-    return
 
 
 @app.cell(hide_code=True)
@@ -362,7 +350,6 @@ def _(mo):
     onto it — but the pane behind that sheet takes the host colour, so the graph
     reads as paper on the page rather than a white hole in a dark app.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -383,7 +370,6 @@ def _(mo):
     This is a second widget on the same computation: both follow it, and both
     stay in step.
     """)
-    return
 
 
 @app.cell
@@ -397,7 +383,6 @@ def _(book, mo):
 def _(mo, read_only_ui):
     _static_export = "data:text/javascript" in read_only_ui.text
     mo.Html(read_only_ui.widget.graph_svg) if _static_export else read_only_ui
-    return
 
 
 @app.cell(hide_code=True)
@@ -431,7 +416,6 @@ def _(mo):
     **Reset › emea › rates**. Going back out is instant — the widget keeps the
     layouts it has already drawn.
     """)
-    return
 
 
 @app.cell
@@ -477,7 +461,6 @@ def _(desk, mo):
 def _(desk_ui, mo):
     _static_export = "data:text/javascript" in desk_ui.text
     mo.Html(desk_ui.widget.graph_svg) if _static_export else desk_ui
-    return
 
 
 @app.cell(hide_code=True)
@@ -499,7 +482,6 @@ def _(mo):
     selection is still the real thing — `section.selected_name` reports the full
     path, `emea/rates`, not a name local to the section.
     """)
-    return
 
 
 @app.cell
@@ -513,7 +495,6 @@ def _(desk, mo):
 def _(mo, section_ui):
     _static_export = "data:text/javascript" in section_ui.text
     mo.Html(section_ui.widget.graph_svg) if _static_export else section_ui
-    return
 
 
 @app.cell(hide_code=True)
@@ -547,7 +528,6 @@ def _(mo):
     is opt-in rather than part of `editable`; and a function built this way has
     no importable path, so `comp.save()` keeps its value but not its function.
     """)
-    return
 
 
 @app.cell
@@ -563,7 +543,6 @@ def _(loman, mo, np):
 def _(mo, sketch_ui):
     _static_export = "data:text/javascript" in sketch_ui.text
     mo.Html(sketch_ui.widget.graph_svg) if _static_export else sketch_ui
-    return
 
 
 @app.cell(hide_code=True)
@@ -595,7 +574,6 @@ def _(mo):
     **Closing.** ipywidgets keeps every open widget in a process-wide table, so
     call `widget.close()` when finished; that unsubscribes it and releases it.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -624,7 +602,6 @@ def _(mo):
     comp.revision                             # monotonic change counter
     ```
     """)
-    return
 
 
 if __name__ == "__main__":

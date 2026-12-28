@@ -38,7 +38,6 @@ def _(mo):
     Loman nodes. The utilities only build the graph: values are still evaluated
     lazily by the standard Loman scheduler.
     """)
-    return
 
 
 @app.cell
@@ -88,7 +87,6 @@ def _(mo):
     `audit` deliberately sits outside the path to `report`. It makes the graph
     larger while demonstrating that unused branches are not computed.
     """)
-    return
 
 
 @app.cell
@@ -160,7 +158,6 @@ def _(mo):
     lets independent instrument blocks run concurrently; the graph would work
     identically with Loman's default executor.
     """)
-    return
 
 
 @app.cell
@@ -203,7 +200,6 @@ def _(mo):
     - Two fan-ins consume the same per-instrument reports: one concatenates all
       rows, while the other returns portfolio totals.
     """)
-    return
 
 
 @app.cell
@@ -256,13 +252,11 @@ def _(mo):
     The detailed graph has more than 170 nodes. Loman's block-aware view keeps
     it readable by collapsing each repeated namespace to one block node.
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.draw(collapse_all=True, graph_attr={"rankdir": "LR", "size": "14"})
-    return
 
 
 @app.cell
@@ -272,7 +266,6 @@ def _(comp):
         node_transformations={"instruments/INST-001": "expand"},
         graph_attr={"rankdir": "LR", "size": "20"},
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -284,7 +277,6 @@ def _(mo):
     The 24 `audit` nodes become computable when their shared `risk` predecessors
     finish, but they are not executed because neither output depends on them.
     """)
-    return
 
 
 @app.cell
@@ -299,7 +291,6 @@ def _(comp):
 @app.cell
 def _(portfolio_report):
     portfolio_report
-    return
 
 
 @app.cell
@@ -311,7 +302,6 @@ def _(States, blocks, comp, pd):
     audit_summary = audit_states.value_counts().rename_axis("state").to_frame("nodes")
     assert set(audit_states) == {States.COMPUTABLE.name}
     audit_summary
-    return
 
 
 @app.cell(hide_code=True)
@@ -323,7 +313,6 @@ def _(mo):
     one reusable definition. Here it creates another 24 blocks for a downside
     stress scenario and combines their outputs into `stress_report`.
     """)
-    return
 
 
 @app.cell
@@ -389,7 +378,6 @@ def _(comp, graph_size, pd):
         }
     )
     expanded_graph_size
-    return
 
 
 @app.cell(hide_code=True)
@@ -398,7 +386,6 @@ def _(mo):
     Even though all stress blocks exist, we can request one scenario
     node. Only that block's required calculations become up to date.
     """)
-    return
 
 
 @app.cell
@@ -411,14 +398,12 @@ def _(States, built_stress, comp, pd):
     )
     assert stress_block_states["INST-007"] == States.UPTODATE.name
     stress_block_states.value_counts().rename_axis("state").to_frame("nodes")
-    return
 
 
 @app.cell
 def _(comp):
     # single computed row
     comp.v["stress/instruments/INST-007/scenario"]
-    return
 
 
 @app.cell
@@ -427,13 +412,11 @@ def _(comp):
     comp.compute("stress_report")
     stress_report = comp.v.stress_report
     stress_report
-    return
 
 
 @app.cell
 def _(comp):
     comp.draw("")
-    return
 
 
 @app.cell(hide_code=True)
@@ -446,7 +429,6 @@ def _(mo):
     portfolio descendants, but asking for one instrument report recalculates
     only that required branch. The aggregate stays stale until requested.
     """)
-    return
 
 
 @app.cell
@@ -472,7 +454,6 @@ def _(States, blocks, comp, market_data, pd):
 @app.cell
 def _(changed_report_node, updated_comp):
     updated_comp.value(changed_report_node)
-    return
 
 
 @app.cell
@@ -486,7 +467,6 @@ def _(portfolio_totals, updated_comp):
         .assign(change=lambda frame: frame["after"] - frame["before"])
     )
     totals_comparison
-    return
 
 
 @app.cell(hide_code=True)
@@ -509,7 +489,6 @@ def _(mo):
     definition before recalculation; the current serializer is best used for
     snapshots of their computed values.
     """)
-    return
 
 
 @app.cell

@@ -33,7 +33,6 @@ def _(mo):
     This notebook develops those ideas through a series of small use cases. It has no
     controls: run it from top to bottom, then edit values or graph definitions to explore.
     """)
-    return
 
 
 @app.cell
@@ -81,7 +80,6 @@ def _(mo):
     Calling `plan("total")` should identify the supplied inputs as current and list the
     calculations in the exact dependency order required to produce `total`.
     """)
-    return
 
 
 @app.cell
@@ -120,7 +118,6 @@ def _(mo):
     the three calculation nodes are still merely pending. Now execute the target and plan
     it again.
     """)
-    return
 
 
 @app.cell
@@ -129,13 +126,11 @@ def _(order, order_plan_before):
     _ = order_plan_before
     order.compute("total")
     order
-    return
 
 
 @app.cell
 def _(order):
     order.to_df()
-    return
 
 
 @app.cell
@@ -160,7 +155,6 @@ def _(mo):
     Changing `discount_rate` should invalidate `discount` and `total`, but not `subtotal`.
     The next plan makes that selective recalculation visible before it happens.
     """)
-    return
 
 
 @app.cell
@@ -168,14 +162,12 @@ def _(order, order_plan_after):
     _ = order_plan_after
     order.insert("discount_rate", 0.2, force=True)
     order
-    return
 
 
 @app.cell
 def _(order, plan_summary):
     recalculation_plan = order.plan("total")
     plan_summary(recalculation_plan)
-    return
 
 
 @app.cell(hide_code=True)
@@ -191,7 +183,6 @@ def _(mo):
     node whose value has not yet been supplied. Validation identifies that root cause;
     planning shows every requested node that it blocks.
     """)
-    return
 
 
 @app.cell
@@ -229,7 +220,6 @@ def _(mo):
 
     Supplying the input removes the blocker and produces a feasible plan.
     """)
-    return
 
 
 @app.cell
@@ -237,14 +227,12 @@ def _(pipeline, pipeline_plan_blocked):
     _ = pipeline_plan_blocked
     pipeline.insert("raw_data", [10, None, 20, 30])
     pipeline
-    return
 
 
 @app.cell
 def _(pipeline, plan_summary):
     pipeline_plan_ready = pipeline.plan("mean")
     plan_summary(pipeline_plan_ready)
-    return
 
 
 @app.cell(hide_code=True)
@@ -259,7 +247,6 @@ def _(mo):
     The following graph has a healthy reporting branch and an unrelated export branch with
     a placeholder dependency.
     """)
-    return
 
 
 @app.cell
@@ -283,7 +270,6 @@ def _(mixed, plan_summary, validation_summary):
         "sales_report_plan": plan_summary(report_plan),
         "whole_graph_plan": plan_summary(whole_graph_plan),
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -305,7 +291,6 @@ def _(mo):
     Computing the target would raise an error. Validation makes the cycle visible before any
     execution is attempted.
     """)
-    return
 
 
 @app.cell
@@ -327,7 +312,6 @@ def _(cyclic, plan_summary, validation_summary):
         "validation": validation_summary(cycle_validation),
         "plan": plan_summary(cycle_plan),
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -342,7 +326,6 @@ def _(mo):
     Here `calibrated_model` is pinned. Planning `forecast` stops there and does not require
     the unavailable training data behind it.
     """)
-    return
 
 
 @app.cell
@@ -366,7 +349,6 @@ def _(checkpointed, plan_summary, validation_summary):
         "whole_graph_validation": validation_summary(checkpoint_validation),
         "forecast_plan": plan_summary(forecast_plan),
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -395,7 +377,6 @@ def _(mo):
     3. The valuation block requests a `quant_pool` executor that was never configured.
     4. `report/draft` and `report/signoff` depend on one another.
     """)
-    return
 
 
 @app.cell
@@ -462,20 +443,17 @@ def _(mo):
     The complete issue list takes one line. Instead of searching through every block, it
     identifies the precise paths containing the root problems.
     """)
-    return
 
 
 @app.cell
 def _(portfolio):
     portfolio.validate().to_df()
-    return
 
 
 @app.cell
 def _(portfolio):
     # see the cycle
     portfolio.draw("report")
-    return
 
 
 @app.cell(hide_code=True)
@@ -494,13 +472,11 @@ def _(mo):
     A node can therefore be `STALE` in the graph while being `blocked` in this plan because
     an upstream input or executor is unavailable.
     """)
-    return
 
 
 @app.cell
 def _(portfolio):
     portfolio.plan("report/final").to_df()
-    return
 
 
 @app.cell(hide_code=True)
@@ -538,7 +514,6 @@ def _(mo):
     unpinning the checkpointed model. Marimo will rerun the dependent cells and expose how
     each graph change affects validation and planning.
     """)
-    return
 
 
 if __name__ == "__main__":

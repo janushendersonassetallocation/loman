@@ -46,7 +46,6 @@ def _(mo):
 
     We now start our implementation by importing the usual modules, and creating an empty computation. Our goal will be to calculate the PVs of the default leg and the coupon leg (and hence the fair spread).
     """)
-    return
 
 
 @app.cell
@@ -70,7 +69,6 @@ def _(mo):
     mo.md(r"""
     The first thing to do is to work out the set of coupon times, so we create a node "ts" for this purpose. In this example, we simplify, by assuming that times can be represented as a number of years, and we ignore day count conventions, IMM payment dates and other details. To do this, we need the maturity and coupon frequency of the CDO. We then count back from maturity in steps of 1/freq. We remove the first coupon if the first coupon period would be too short, and we also add zero, although a coupon will not be paid at this time.
     """)
-    return
 
 
 @app.cell
@@ -90,7 +88,6 @@ def _(comp, loman, np):
 
     comp.compute_all()
     comp.draw()
-    return
 
 
 @app.cell(hide_code=True)
@@ -98,13 +95,11 @@ def _(mo):
     mo.md(r"""
     And we can see that the vector of times is as we require:
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.v.ts
-    return
 
 
 @app.cell(hide_code=True)
@@ -112,7 +107,6 @@ def _(mo):
     mo.md(r"""
     Next, as we will be calculating PVs, we need the discount factor at each of these times. In this simple example, we take a fixed interest rate, applied continuously, to calculate discount factors. We might also choose to use a discount curve calibrated in the Loman Interest Rate Curve calibration example.
     """)
-    return
 
 
 @app.cell
@@ -125,7 +119,6 @@ def _(comp, loman, np):
 
     comp.compute_all()
     comp.draw()
-    return
 
 
 @app.cell(hide_code=True)
@@ -133,14 +126,12 @@ def _(mo):
     mo.md(r"""
     We can also plot our wildly uninteresting discount factors to check they are reasonable:
     """)
-    return
 
 
 @app.cell
 def _(comp, plt):
     plt.plot(comp.v.ts, comp.v.dfs)
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -148,7 +139,6 @@ def _(mo):
     mo.md(r"""
     Next, we will need default probabilities for the obligors. In a more industrial-strength implementation, these would be calibrated to CDS and CDS index markets, but for our purposes, it is sufficient to use a simple approximation to determine a hazard rate that we will apply to all obligors.
     """)
-    return
 
 
 @app.cell
@@ -166,7 +156,6 @@ def _(comp, loman, np):
 
     comp.compute_all()
     comp.draw()
-    return
 
 
 @app.cell(hide_code=True)
@@ -174,14 +163,12 @@ def _(mo):
     mo.md(r"""
     And we plot the default probability for each obligor as a function of time, to check for reasonableness:
     """)
-    return
 
 
 @app.cell
 def _(comp, plt):
     plt.plot(comp.v.ts, comp.v.p_defs)
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -189,7 +176,6 @@ def _(mo):
     mo.md(r"""
     In this model, we will be calculating the probability of a set of evenly spaced discrete levels of loss. Here, we create a node losses where each entry is the amount of loss at the CDO level associated with each state. In this example, each obligor is $\frac{1}{125}$th of the portfolio of \$10MM, with a recovery rate of 40%, so each loss is $48k. We create a column vector for convenience, as our loss distributions will have a row for each loss level, and a column for each coupon time.
     """)
-    return
 
 
 @app.cell
@@ -209,7 +195,6 @@ def _(comp, loman, np):
 
     comp.compute_all()
     comp.v.losses.T
-    return
 
 
 @app.cell(hide_code=True)
@@ -217,7 +202,6 @@ def _(mo):
     mo.md(r"""
     We will also need the amount of the tranche remaining in each state, with the attachment and detachment points provided as a percentage of portfolio notional, again as a column vector:
     """)
-    return
 
 
 @app.cell
@@ -231,7 +215,6 @@ def _(comp, loman, np):
 
     comp.compute_all()
     comp.v.tranche_widths.T
-    return
 
 
 @app.cell(hide_code=True)
@@ -239,7 +222,6 @@ def _(mo):
     mo.md(r"""
     Ok, now we get to calculating leg PVs conditional on $M$. We make a node `M`, which is an input which we will vary exogenously. The first thing to calculate is the condition default probabilities of each obligor. However, in this example, every obligor has the same default probability and hence the same conditional default probability:
     """)
-    return
 
 
 @app.cell
@@ -251,15 +233,12 @@ def _(comp, loman, norm, np):
     def p_def_conds(M, p_defs, corr):
         return norm.cdf((norm.ppf(p_defs) - np.sqrt(corr) * M) / np.sqrt(1 - corr))
 
-    return
-
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     Next we calculate the loss distribution, in a node `ps`. Rather than the recursion given by Andersen et al, we use Parcell's [Loss unit interpolation](http://www.edparcell.com/lossdistint.pdf) method, which copes better with fractional losses. The node `ps` is a vector with dimensions $\text{number of loss levels} \times \text{number of coupon times}$. We first initialize it so that the zero loss level has probability 1 at each coupon time, and every other level has probability 0. We then update the loss distribution in a loop, adding each obligor in turn, and updating the loss distribution accordingly:
     """)
-    return
 
 
 @app.cell
@@ -292,7 +271,6 @@ def _(comp, loman, np):
         return ps_dist
 
     comp.compute_all()
-    return
 
 
 @app.cell(hide_code=True)
@@ -300,7 +278,6 @@ def _(mo):
     mo.md(r"""
     Having calculated the conditional loss distribution, we can see how it evolves over time:
     """)
-    return
 
 
 @app.cell
@@ -311,13 +288,11 @@ def _(comp, plt):
     plt.xlim(0, 600000)
     plt.legend()
     plt.gca()
-    return
 
 
 @app.cell
 def _(comp):
     comp.draw()
-    return
 
 
 @app.cell(hide_code=True)
@@ -325,7 +300,6 @@ def _(mo):
     mo.md(r"""
     We now have the probability of being in each loss level at each time, and the associated tranche width in that loss state, so we can calculate and plot the conditional expected tranche width over time:
     """)
-    return
 
 
 @app.cell
@@ -337,7 +311,6 @@ def _(comp, loman, np, plt):
     comp.compute_all()
     plt.plot(comp.v.ts, comp.v.expected_tranche_widths)
     plt.gca()
-    return
 
 
 @app.cell(hide_code=True)
@@ -345,7 +318,6 @@ def _(mo):
     mo.md(r"""
     The conditional expected default leg is calculated as the change in conditional expected tranche width with discounting applied:
     """)
-    return
 
 
 @app.cell
@@ -358,15 +330,12 @@ def _(comp, loman, np):
     def default_leg_pv(default_amounts, dfs):
         return np.sum(default_amounts * dfs[1:])
 
-    return
-
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     We make the approximation that coupon is paid on a notional that is the average of tranche width at the start and end of the coupon peried. Discounting is applied, and we calculate the PV of paying a 100% running coupon (!) for convenience calculating the fair spread later, and also the coupon paying a fixed level coupon, which is an input
     """)
-    return
 
 
 @app.cell
@@ -385,21 +354,17 @@ def _(comp, loman, np):
     def coupon_leg_pv(coupon, coupon_leg_1_pv):
         return coupon * coupon_leg_1_pv
 
-    return
-
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     We now have a reasonably complex graph, which represents calculating conditional default probability:
     """)
-    return
 
 
 @app.cell
 def _(comp):
     comp.draw(show_expansion=True)
-    return
 
 
 @app.cell(hide_code=True)
@@ -409,7 +374,6 @@ def _(mo):
 
     Note how Loman is convenient in a couple of ways here. First, we do not have to worry about which things need to be recalculated and which don't as we change $M$. In fact, with extensions like stochastic recovery rates, it can become unclear which things even need to be recalculated, but that is automatically tracked. Second, Loman makes it easy to pull out multiple end or intermediate results. Here we extract three leg PVs.
     """)
-    return
 
 
 @app.cell
@@ -435,25 +399,21 @@ def _(mo):
     mo.md(r"""
     And below are the unconditional leg PVs, and fair spread for this tranche. We note that using Loman did not significantly effect the computation time, and the method remains efficient.
     """)
-    return
 
 
 @app.cell
 def _(default_leg_pv_uncond):
     default_leg_pv_uncond
-    return
 
 
 @app.cell
 def _(coupon_leg_pv_uncond):
     coupon_leg_pv_uncond
-    return
 
 
 @app.cell
 def _(coupon_leg_1_pv_uncond, default_leg_pv_uncond):
     default_leg_pv_uncond / coupon_leg_1_pv_uncond
-    return
 
 
 @app.cell(hide_code=True)
@@ -461,7 +421,6 @@ def _(mo):
     mo.md(r"""
     Finally, for fun, we use Loman's flexibility in exposing intermediate results to calculate an unconditional loss distribution, and plot how that evolves over time:
     """)
-    return
 
 
 @app.cell
@@ -484,7 +443,6 @@ def _(comp, np, plt):
     plt.xlim(0, 600000)
     plt.legend()
     plt.gca()
-    return
 
 
 if __name__ == "__main__":
