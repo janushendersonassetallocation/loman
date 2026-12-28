@@ -40,9 +40,11 @@ from .exception import (
     ValidationError,
 )
 from .graph_utils import topological_sort
+from .iterables import apply1, apply_n, as_iterable
+from .nodedefs import C, ConstantValue, identity_function
 from .nodekey import Name, Names, NodeKey, names_to_node_keys, node_keys_to_names, to_nodekey
 from .planning import ExecutionPlan, ValidationReport, create_execution_plan, validate_graph
-from .util import AttributeView, BlockFeature, RepeatedBlocks, apply1, apply_n, as_iterable, value_eq
+from .util import AttributeView, BlockFeature, RepeatedBlocks, value_eq
 from .visualization import GraphView, NodeFormatter
 
 LOG = logging.getLogger("loman.computeengine")
@@ -240,16 +242,6 @@ def node(comp: "Computation", name: Name | None = None, *args: Any, **kw: Any) -
     return inner
 
 
-@dataclass()
-class ConstantValue:
-    """Container for constant values in computations."""
-
-    value: object
-
-
-C = ConstantValue
-
-
 class Node:
     """Base class for computation graph nodes."""
 
@@ -276,31 +268,6 @@ class InputNode(Node):
 
 
 input_node = InputNode
-
-
-def _bind_self(f: Any, obj: object, ignore_self: bool) -> Any:
-    """Bind a callback to the definition object when its first parameter is 'self'.
-
-    Anything that is not callable, including ``None`` and a plain node name, is
-    returned unchanged.
-
-    Asking for ``self`` when there is no definition object to bind to is a
-    contradiction, so it is reported here rather than as the bare
-    ``TypeError: instance must not be None`` that binding would otherwise raise.
-    """
-    if not callable(f) or not ignore_self:
-        return f
-    signature = get_signature(f)
-    if len(signature.kwd_params) > 0 and signature.kwd_params[0] == "self":
-        if obj is None:
-            name = getattr(f, "__qualname__", repr(f))
-            msg = (
-                f"Cannot bind 'self' for {name}: no definition object was supplied. "
-                "Pass one, drop the 'self' parameter, or use ignore_self=False."
-            )
-            raise ValueError(msg)
-        return types.MethodType(f, obj)
-    return f
 
 
 @dataclass
@@ -530,11 +497,6 @@ class NullObject:
         """Return string representation of NullObject."""
         print(f"__repr__: {object.__getattribute__(self, '__dict__')}")
         return "<NullObject>"
-
-
-def identity_function(x: Any) -> Any:
-    """Return the input value unchanged."""
-    return x
 
 
 class Computation:
@@ -2183,6 +2145,29 @@ class Computation:
             comp.save('run.json')                        # single JSON document
             comp.save('run_dir', container='dir')        # same layout, unzipped
 
+        Values and node states both survive the round trip::
+
+            >>> import os, tempfile
+            >>> tmp = tempfile.TemporaryDirectory()
+            >>> comp = Computation()
+            >>> comp.add_node('a', value=3)
+            >>> comp.add_node('b')
+            >>> path = os.path.join(tmp.name, 'run.loman')
+            >>> comp.save(path)
+            >>> loaded = Computation.load(path)
+            >>> loaded.v.a, loaded.s.a, loaded.s.b
+            (3, <States.UPTODATE: 4>, <States.UNINITIALIZED: 1>)
+            >>> tmp.cleanup()
+
+        A calculation node saves its function by import path, so the function
+        has to be importable --- a module-level ``def``. A lambda raises
+        :class:`~loman.exception.SerializationError`; a closure or other
+        non-importable function keeps its value but is saved without the
+        function, with :class:`~loman.serialization.computation.UnserializableFunctionWarning`,
+        so the reloaded node can never recalculate. ``serialize=False`` on the
+        node makes that choice explicit, and
+        ``ComputationSerializer(use_dill_for_functions=True)`` avoids it.
+
         *profile* and *container* are independent. The profile decides whether a
         value's bytes are written inline or out of line; the container decides
         where they land. The one combination that cannot work is the efficient
@@ -2223,6 +2208,21 @@ class Computation:
         The container is detected from the file itself, so a ``.loman`` archive,
         a directory and a plain JSON document all load through this one call ---
         including documents written by earlier format versions.
+
+        Each container goes in and comes out through the same call::
+
+            >>> import os, tempfile
+            >>> tmp = tempfile.TemporaryDirectory()
+            >>> comp = Computation()
+            >>> comp.add_node('a', value=[1, 2, 3])
+            >>> for name in ('run.loman', 'run.json', 'run_dir'):
+            ...     path = os.path.join(tmp.name, name)
+            ...     comp.save(path, profile='readable', container='dir' if name == 'run_dir' else None)
+            ...     print(name, Computation.load(path).v.a)
+            run.loman [1, 2, 3]
+            run.json [1, 2, 3]
+            run_dir [1, 2, 3]
+            >>> tmp.cleanup()
 
         .. warning::
             Loading restores node functions, which means importing the modules
