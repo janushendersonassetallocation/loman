@@ -38,3 +38,21 @@ def test_bare_import_does_not_load_ui_dependencies():
     code = "import sys, loman; assert 'anywidget' not in sys.modules; assert 'traitlets' not in sys.modules"
     # Fixed argument list, this interpreter, a literal snippet: no external input.
     subprocess.run([sys.executable, "-c", code], check=True)  # nosec B603
+
+
+def test_widget_import_without_ui_extra():
+    """A core install can import the UI modules and gets a hint on widget access."""
+    code = """
+import sys
+sys.modules["anywidget"] = None
+import loman.ui
+import loman.ui.widget
+from loman.ui import GraphBuildError
+try:
+    from loman.ui import ComputationWidget
+except ImportError as exc:
+    assert "pip install 'loman[ui]'" in str(exc)
+else:
+    raise AssertionError("widget loaded without anywidget")
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)  # nosec B603
