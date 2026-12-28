@@ -61,7 +61,7 @@ def _(mo):
 
 @app.cell
 def _():
-    import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt  # deptry: ignore[DEP001]  # Declared in the PEP 723 script metadata.
     import numpy as np
     from scipy.integrate import quad
 

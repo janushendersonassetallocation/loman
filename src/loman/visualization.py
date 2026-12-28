@@ -93,7 +93,7 @@ class NodeFormatter(ABC):
             state_cmap = cmap if isinstance(cmap, dict) else None
             node_formatters.append(ColorByState(state_cmap))  # type: ignore[arg-type]
         elif colors == "timing":
-            timing_cmap = cmap if callable(cmap) else None
+            timing_cmap = None if isinstance(cmap, dict) else cmap
             node_formatters.append(ColorByTiming(timing_cmap))
         else:
             msg = f"{colors} is not a valid loman colors parameter for visualization"

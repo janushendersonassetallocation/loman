@@ -58,7 +58,7 @@ def _():
     import loman
 
     norm = sp.stats.norm
-    import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt  # deptry: ignore[DEP001]  # Declared in the PEP 723 script metadata.
 
     comp = loman.Computation()
     return comp, loman, mo, norm, np, plt
