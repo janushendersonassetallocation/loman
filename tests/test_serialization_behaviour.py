@@ -43,7 +43,11 @@ from loman.consts import NodeAttributes
 from loman.nodekey import parse_nodekey
 from loman.serialization import ComputationSerializer, SerializationProfile
 from loman.serialization.computation import UnserializableFunctionWarning
-from tests.fixtures.factory_pipeline import Portfolio, RequiresArguments, StatefulPortfolio
+from tests.fixtures.factory_pipeline import (
+    Portfolio,
+    RequiresArguments,
+    StatefulPortfolio,
+)
 
 REPO_ROOT = Path(__file__).parent.parent
 SRC = REPO_ROOT / "src"

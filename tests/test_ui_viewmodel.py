@@ -8,7 +8,13 @@ from hypothesis import strategies as st
 
 from loman import Computation, States
 from loman.nodekey import to_nodekey
-from loman.ui.viewmodel import MIXED_STATE_LABEL, build_detail, node_states, state_colors, state_label
+from loman.ui.viewmodel import (
+    MIXED_STATE_LABEL,
+    build_detail,
+    node_states,
+    state_colors,
+    state_label,
+)
 from loman.visualization import ColorByState
 from tests.conftest import create_example_block_computation
 

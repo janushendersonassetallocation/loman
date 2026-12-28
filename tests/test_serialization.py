@@ -1835,7 +1835,6 @@ class TestJsonFileEncoding:
 
 def _coverage_module_level_function():
     """Module-level function used to force an import round-trip mismatch."""
-    return None
 
 
 # =============================================================================

@@ -29,7 +29,13 @@ import networkx as nx
 import pandas as pd
 
 from .compat import get_signature
-from .consts import EdgeAttributes, NodeAttributes, NodeTransformations, States, SystemTags
+from .consts import (
+    EdgeAttributes,
+    NodeAttributes,
+    NodeTransformations,
+    States,
+    SystemTags,
+)
 from .exception import (
     CannotInsertToPlaceholderNodeException,
     ComputationError,
@@ -42,8 +48,20 @@ from .exception import (
 from .graph_utils import topological_sort
 from .iterables import apply1, apply_n, as_iterable
 from .nodedefs import C, ConstantValue, identity_function
-from .nodekey import Name, Names, NodeKey, names_to_node_keys, node_keys_to_names, to_nodekey
-from .planning import ExecutionPlan, ValidationReport, create_execution_plan, validate_graph
+from .nodekey import (
+    Name,
+    Names,
+    NodeKey,
+    names_to_node_keys,
+    node_keys_to_names,
+    to_nodekey,
+)
+from .planning import (
+    ExecutionPlan,
+    ValidationReport,
+    create_execution_plan,
+    validate_graph,
+)
 from .util import AttributeView, BlockFeature, RepeatedBlocks, value_eq
 from .visualization import GraphView, NodeFormatter
 
@@ -438,9 +456,9 @@ def _eval_node(
     tb: str | None = None
     start_dt = datetime.now(UTC)
     try:
-        logging.debug("Running " + str(name))
+        LOG.debug("Running %s", name)
         value = f(*args, **kwds)
-        logging.debug("Completed " + str(name))
+        LOG.debug("Completed %s", name)
     except Exception as e:
         value = None
         exc = e
@@ -1449,7 +1467,7 @@ class Computation:
                     node0[NodeAttributes.TIMING] = TimingData(start_dt, end_dt, delta)
                     self._set_descendents(node_key, States.STALE)
                     for n in self.dag.successors(node_key):
-                        logging.debug(str(node_key) + " " + str(n) + " " + str(computed))
+                        LOG.debug("%s %s %s", node_key, n, computed)
                         if n in computed:
                             msg = f"Calculating {node_key} for the second time"
                             raise LoopDetectedException(msg)

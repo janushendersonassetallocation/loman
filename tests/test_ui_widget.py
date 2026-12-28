@@ -2343,7 +2343,7 @@ class TestEveryNameSurfaceKeepsItsType:
 
     #: Node names that are not strings but whose ``str()`` collides with one.
     #: Each pair is (the real name, a string node that shares its label).
-    COLLIDING_NAMES = [(1, "1"), (2.0, "2.0"), (True, "True")]
+    COLLIDING_NAMES = ((1, "1"), (2.0, "2.0"), (True, "True"))
 
     @staticmethod
     def _name_properties() -> list[str]:

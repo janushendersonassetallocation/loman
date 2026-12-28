@@ -4438,7 +4438,7 @@ class TestSubscriberLifetimeAcrossEveryCallableKind:
     #: (label, build an owner, take a callback from it, is it held weakly).
     #: Weakly whenever a ``__self__`` stands behind the callback and that owner
     #: supports weak references; strongly otherwise.
-    CALLABLE_KINDS = [
+    CALLABLE_KINDS = (
         ("python bound method", Watcher, lambda o: o.on_event, True),
         ("C bound method, weak-able owner", deque, lambda o: o.append, True),
         ("C bound method on a set", set, lambda o: o.add, True),
@@ -4446,7 +4446,7 @@ class TestSubscriberLifetimeAcrossEveryCallableKind:
         ("callable object", Watcher, lambda o: o, False),
         ("closure over the owner", Watcher, lambda o: lambda event: o, False),
         ("partial over the owner", Watcher, lambda o: functools.partial(lambda x, event: x, o), False),
-    ]
+    )
 
     @staticmethod
     def _weakly_referenceable(obj) -> bool:

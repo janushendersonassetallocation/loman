@@ -236,7 +236,6 @@ def _decode_none(value: Any) -> None:
     if value is not None:
         msg = "A none value must contain JSON null"
         raise ValueWireError(msg)
-    return None
 
 
 def _decode_bool(value: Any) -> bool:

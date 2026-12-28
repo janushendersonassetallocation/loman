@@ -23,7 +23,12 @@ from loman.serialization.computation import (
     infer_container_from_path,
     sniff_container,
 )
-from loman.serialization.profile import EFFICIENT, READABLE, SerializationProfile, resolve_profile
+from loman.serialization.profile import (
+    EFFICIENT,
+    READABLE,
+    SerializationProfile,
+    resolve_profile,
+)
 
 # (profile, container) combinations that are valid. efficient+json is not, since
 # a single JSON document has nowhere to put out-of-line bytes.
