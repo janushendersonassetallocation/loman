@@ -185,7 +185,7 @@ mkdocs-extra-packages = ["mkdocstrings[python]", "mkdocs_graphviz<2", "."]
 
 # SciPy bundles the GCC runtime exception and libquadmath LGPL terms.
 # Review the bundled notices again when the locked version changes.
-license-ignore-packages = ["scipy:1.17.1"]
+license-ignore-packages = ["scipy:1.17.1", "scipy:1.18.1"]
 
 # rhiza v1.7.3 pins the type checker itself (Jebel-Quant/rhiza#1667) and defaults to
 # ty ==0.0.78. On this codebase that version reports 36 diagnostics -- 20
