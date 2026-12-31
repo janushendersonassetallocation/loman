@@ -79,7 +79,7 @@ def check_selection(states, edges):
     assert list(comp.dag.edges) == list(before.edges)
 
 
-@pytest.mark.parametrize(("left", "right"), product((States.STALE, States.PINNED), repeat=2))
+@pytest.mark.parametrize(("left", "right"), list(product((States.STALE, States.PINNED), repeat=2)))
 def test_all_three_node_graphs(left, right):
     """Cover every directed edge subset, including self-loops and cycles through a current target."""
     edges = list(product(range(3), repeat=2))
