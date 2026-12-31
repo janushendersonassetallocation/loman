@@ -2,6 +2,8 @@
 
 Guidance for working in this repository.
 
+@AGENTS.md
+
 ## What this is
 
 `loman` — a computation graph that tracks the state of each node and the
