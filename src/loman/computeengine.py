@@ -1483,31 +1483,29 @@ class Computation:
 
     def _get_calc_node_keys(self, node_key: NodeKey) -> list[NodeKey]:
         """Get node keys that need to be computed for a target node."""
-        g = nx.DiGraph()
-        g.add_nodes_from(self.dag.nodes)
-        g.add_edges_from(self.dag.edges)
-        for n in nx.ancestors(g, node_key):
-            node = self.dag.nodes[n]
-            state = node[NodeAttributes.STATE]
-            if state == States.UPTODATE or state == States.PINNED:
-                g.remove_node(n)
+        # Only current *ancestors* cut off traversal. Always include the target,
+        # even when current, so a cycle through it is still diagnosed.
+        required = nx.DiGraph()
+        required.add_node(node_key)
+        pending = [node_key]
+        while pending:
+            child = pending.pop()
+            for parent in self.dag.predecessors(child):
+                if parent not in required:
+                    state = self.dag.nodes[parent][NodeAttributes.STATE]
+                    if state in (States.UPTODATE, States.PINNED):
+                        continue
+                    if state == States.UNINITIALIZED and not self.dag.pred[parent]:
+                        msg = f"Cannot compute {node_key} because {parent} uninitialized"
+                        raise ValidationError(msg)
+                    if state == States.PLACEHOLDER:
+                        msg = f"Cannot compute {node_key} because {parent} is placeholder"
+                        raise ValidationError(msg)
+                    pending.append(parent)
+                # Keep every edge, including shared dependencies and back edges.
+                required.add_edge(parent, child)
 
-        ancestors = nx.ancestors(g, node_key)
-        for n in ancestors:
-            node = self.dag.nodes[n]
-            state = node[NodeAttributes.STATE]
-
-            if state == States.UNINITIALIZED and len(self.dag.pred[n]) == 0:
-                msg = f"Cannot compute {node_key} because {n} uninitialized"
-                raise ValidationError(msg)
-            if state == States.PLACEHOLDER:
-                msg = f"Cannot compute {node_key} because {n} is placeholder"
-                raise ValidationError(msg)
-
-        ancestors.add(node_key)
-        g = g.subgraph(ancestors).copy()
-        nodes_sorted = topological_sort(g)
-        return list(nodes_sorted)
+        return topological_sort(required)
 
     def _get_calc_node_names(self, name: Name) -> Names:
         """Get node names that need to be computed for a target node."""
