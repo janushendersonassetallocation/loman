@@ -18,8 +18,8 @@ from loman.nodekey import to_nodekey
 class ReferenceComputation(Computation):
     """Keep the copy-and-prune algorithm from 2ddc39f independent of production traversal."""
 
-    def _get_calc_node_keys(self, node_key):
-        """Use two ancestor queries and NetworkX's own cycle check."""
+    def _get_calc_node_keys(self, node_key, selected=frozenset()):
+        """Use two ancestor queries and NetworkX's own cycle check, ignoring earlier targets."""
         graph = nx.DiGraph()
         graph.add_nodes_from(self.dag.nodes)
         graph.add_edges_from(self.dag.edges)
@@ -100,6 +100,87 @@ def test_selection_with_mixed_states(data, states):
     index = st.integers(0, len(states) - 1)
     edges = data.draw(st.sets(st.tuples(index, index), min_size=1, max_size=min(30, len(states) ** 2)))
     check_selection(states, edges)
+
+
+def select_all(comp, targets, *, shared):
+    """Collect one request's nodes, or the first failure, with or without reusing earlier walks."""
+    chosen = set()
+    try:
+        for target in targets:
+            chosen.update(comp._get_calc_node_keys(target, chosen) if shared else comp._get_calc_node_keys(target))
+    except (nx.NetworkXUnfeasible, LoopDetectedError):
+        return "cycle"
+    except ValidationError as exc:
+        return str(exc)
+    return chosen
+
+
+def check_shared_selection(states, edges, targets):
+    """Reusing earlier targets' walks must give the outcome of walking each target alone."""
+    keys = [to_nodekey(f"n{i}") for i in range(len(states))]
+    comp, reference = Computation(), ReferenceComputation()
+    for key, state in zip(keys, states, strict=True):
+        comp.dag.add_node(key, state=state, value=key.name)
+    comp.dag.add_edges_from((keys[i], keys[j]) for i, j in edges)
+    before = comp.dag.copy()
+    reference.dag = before.copy()
+    requested = [keys[i] for i in targets]
+
+    actual = select_all(comp, requested, shared=True)
+    # Exact, including which blocker is reported and for which target.
+    assert actual == select_all(comp, requested, shared=False)
+    # The original algorithm may meet a different blocker first, but must agree
+    # on whether the request is a selection, a cycle or a validation failure.
+    expected = select_all(reference, requested, shared=False)
+    if isinstance(expected, str) and expected != "cycle":
+        assert isinstance(actual, str)
+        assert actual != "cycle"
+    else:
+        assert actual == expected
+    assert nx.utils.graphs_equal(comp.dag, before)
+
+
+@pytest.mark.parametrize("states", list(product((States.STALE, States.PINNED, States.UNINITIALIZED), repeat=3)))
+def test_shared_selection_on_all_three_node_graphs(states):
+    """Request all three nodes of every wiring, so each is both a target and a possible ancestor."""
+    edges = list(product(range(3), repeat=2))
+    for mask in range(1 << len(edges)):
+        chosen = [edge for i, edge in enumerate(edges) if mask & (1 << i)]
+        try:
+            check_shared_selection(states, chosen, (0, 1, 2))
+        except AssertionError as exc:
+            exc.add_note(f"Failed on edges {chosen}")
+            raise
+
+
+@pytest.mark.property
+@settings(max_examples=250, deadline=None)
+@given(data=st.data(), states=st.lists(st.sampled_from(list(States)), min_size=2, max_size=12))
+def test_shared_selection_with_mixed_states(data, states):
+    """Exercise repeated and overlapping targets in arbitrary order across every state."""
+    index = st.integers(0, len(states) - 1)
+    edges = data.draw(st.sets(st.tuples(index, index), min_size=1, max_size=min(30, len(states) ** 2)))
+    targets = data.draw(st.lists(index, min_size=2, max_size=6))
+    check_shared_selection(states, edges, targets)
+
+
+def test_shared_selection_finds_cycle_through_later_current_target():
+    """The first walk stops at the current target, so only that target's own walk can see the cycle."""
+    # a -> b -> a, with a current and requested last.
+    states = [States.UPTODATE, States.STALE]
+    check_shared_selection(states, [(0, 1), (1, 0)], (1, 0))
+    comp = Computation()
+    a, b = to_nodekey("a"), to_nodekey("b")
+    comp.dag.add_node(a, state=States.UPTODATE)
+    comp.dag.add_node(b, state=States.STALE)
+    comp.dag.add_edges_from([(a, b), (b, a)])
+    assert select_all(comp, [b, a], shared=True) == "cycle"
+
+
+def test_unknown_target_error_is_unchanged():
+    """A name that is neither a node nor a block still fails in NetworkX rather than as a KeyError."""
+    with pytest.raises(nx.NetworkXError, match="missing"):
+        Computation().compute("missing")
 
 
 def run_sequence(engine, parents, pin):
