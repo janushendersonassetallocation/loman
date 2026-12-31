@@ -183,6 +183,9 @@ tag = false
 [tool.rhiza-task]
 mkdocs-extra-packages = ["mkdocstrings[python]", "mkdocs_graphviz<2", "."]
 
+# rhiza-task still defaults to 0.7.2; drop this pin once its default has caught up.
+pytest-rhiza = "pytest-rhiza==0.9.0"
+
 # SciPy bundles the GCC runtime exception and libquadmath LGPL terms.
 # Review the bundled notices again when the locked version changes.
 license-ignore-packages = ["scipy:1.17.1", "scipy:1.18.1"]
