@@ -38,3 +38,12 @@ def test_targeted_recompute(benchmark, width):
 
     benchmark.pedantic(comp.compute, args=("n0",), setup=invalidate, rounds=10)
     assert comp.value("n0") == comp.value("x") + 1
+
+
+def test_targeted_plan_last(benchmark, width):
+    """Include the worst insertion position when preserving graph order."""
+    comp = fan_out(width)
+    target = f"n{width - 1}"
+    plan = benchmark.pedantic(comp.plan, args=(target,), rounds=10)
+    assert plan.is_feasible
+    assert plan.execution_order == (to_nodekey(target),)
