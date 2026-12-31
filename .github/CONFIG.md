@@ -103,7 +103,8 @@ Set the Actions **variable** `RELEASE_PUBLISHER` to choose package deployment:
 | `crates` | Rust projects only: `cargo publish --workspace` with a crates.io Trusted Publishing token (OIDC), no stored secret. crates.io accepts trusted publishing only for a crate that already exists, so publish the first version by hand, then add this repository's `rhiza_release.yml` and its `release` environment as the crate's trusted publisher. Any other layer fails the release. |
 | `none` | Skip package publishing, retaining the other release outputs. |
 
-No bundle syncs the custom action path: it remains repository-owned.
+No bundle syncs the custom action path: it remains repository-owned. Start from the
+[example action](https://jebel-quant.github.io/rhiza/reference/ARCHITECTURE/#repository-owned-publishing-action).
 Commit the action before tagging the release;
 it runs from that release revision with the `release` environment, `contents: read` and
 `id-token: write`. It receives `artifacts-dir` (absolute path to the downloaded build
