@@ -25,6 +25,26 @@ navigate to its root, and run the following command:
 make install
 ```
 
+## Profiling targeted computation
+
+Run `make benchmark` for the full benchmark suite. To reproduce the targeted
+CI profiles locally, run this from the repository root in Bash.
+
+```bash
+PYTEST_ADDOPTS="-k test_targeted --benchmark-cprofile=cumtime --benchmark-cprofile-loops=1 --benchmark-cprofile-dump=_tests/benchmarks/targeted" make benchmark
+```
+
+The benchmarks request one leaf in graphs with 100, 1,000 and 10,000 leaves.
+They measure planning, computing a current leaf and recomputing a stale leaf.
+Graph construction and input changes happen outside the timed calls. Compare
+medians across widths to see how unrelated leaves affect the same request.
+
+CI reports medians on pull requests and pushes to `master`. The
+`targeted-profiles` artifact contains the same `results.json` and `.prof`
+files produced locally under `_tests/benchmarks/`. Use the JSON for timings
+and the separate cProfile runs for call counts and cumulative costs.
+Timing differences alone do not fail CI.
+
 ## Contributing code
 
 To contribute to the project, send us pull requests.

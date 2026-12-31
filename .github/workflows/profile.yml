@@ -1,0 +1,64 @@
+name: Targeted computation profiles
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          version: "0.11.7"
+          python-version: "3.12"
+
+      # pytest-benchmark collects the profile in a separate, untimed invocation.
+      - name: Measure single-target operations
+        env:
+          PYTEST_ADDOPTS: >-
+            -k test_targeted
+            --benchmark-cprofile=cumtime
+            --benchmark-cprofile-loops=1
+            --benchmark-cprofile-dump=_tests/benchmarks/targeted
+        run: make benchmark
+
+      - name: Report medians and verify profile collection
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          output = Path("_tests/benchmarks")
+          rows = json.loads((output / "results.json").read_text())["benchmarks"]
+          if not rows:
+              raise SystemExit("No targeted benchmarks ran")
+          print("### Single-target operations")
+          print("| Operation | Leaves | Median (ms) |")
+          print("| --- | ---: | ---: |")
+          for row in rows:
+              name = row["name"]
+              if not row.get("cprofile") or not (output / f"targeted-{name}.prof").is_file():
+                  raise SystemExit(f"Missing profile for {name}")
+              operation = name.split("[")[0].removeprefix("test_targeted_")
+              print(f"| {operation} | {row['params']['width']} | {row['stats']['median'] * 1000:.3f} |")
+          PY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: targeted-profiles
+          path: |
+            _tests/benchmarks/results.json
+            _tests/benchmarks/targeted-*.prof
+          if-no-files-found: error
+          retention-days: 30
