@@ -1608,8 +1608,16 @@ class Computation:
         :type raise_exceptions: Boolean, default False
         """
         calc_nodes: set[NodeKey] = set()
+        earlier: set[NodeKey] = set()
+        mutation_count = self._mutation_count
         names = name if isinstance(name, (types.GeneratorType, list)) else [name]
         for name0 in names:
+            # Resuming a generator can change the graph. Keep earlier work for
+            # execution, but only reuse walks from the same graph state.
+            if self._mutation_count != mutation_count:
+                earlier.update(calc_nodes)
+                calc_nodes.clear()
+                mutation_count = self._mutation_count
             node_key = to_nodekey(name0)
             targets = (
                 [node_key]
@@ -1620,6 +1628,7 @@ class Computation:
                 targets = [node_key]
             for target in targets:
                 calc_nodes.update(self._get_calc_node_keys(target, calc_nodes))
+        calc_nodes.update(earlier)
         self._compute_nodes(calc_nodes, raise_exceptions=raise_exceptions)
 
     @_notifies_subscribers()

@@ -69,6 +69,7 @@ class ManualExecutor:
     def __init__(self, choices=()):
         """Take the index to pick at each step, falling back to submission order."""
         self.calls = {}
+        self.completed = []
         self.choices = deque(choices)
 
     def submit(self, func, *args):
@@ -79,10 +80,13 @@ class ManualExecutor:
 
     def wait(self, futures, return_when):
         """Stand in for ``concurrent.futures.wait``, completing exactly one call."""
+        if len(self.completed) >= 60:
+            pytest.fail("Manual schedule exceeded 60 completions")
         waiting = [future for future in self.calls if future in futures]
         chosen = waiting[self.choices.popleft() % len(waiting)] if self.choices else waiting[0]
         func, args = self.calls.pop(chosen)
         # The engine's own wrapper turns a node's exception into a result.
+        self.completed.append(args[0])
         chosen.set_result(func(*args))
         return {chosen}, set(futures) - {chosen}
 
@@ -122,16 +126,32 @@ def build(cls, parents, *, choices=(), actions=None, converters=()):
 
 
 def run(comp, executor, targets=None):
-    """Run to completion under the manual schedule. Cycles may stop it early."""
+    """Require completion unless the caller explicitly checks a synthetic schedule."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(engine, "wait", executor.wait)
-        try:
-            if targets is None:
-                comp.compute_all()
-            else:
-                comp._compute_nodes([to_nodekey(t) for t in targets])
-        except LoopDetectedError:
-            pass
+        if targets is None:
+            comp.compute_all()
+        else:
+            comp._compute_nodes([to_nodekey(t) for t in targets])
+
+
+def replay(cls, parents, choices, actions, converters, subscribed, initial, targets):
+    """Compare termination and progress even for inconsistent synthetic states."""
+    comp, executor = build(cls, parents, choices=choices, actions=actions, converters=converters)
+    if subscribed:
+        comp.subscribe(lambda _event: None)
+    for node in parents:
+        if node in initial:
+            comp._set_state(to_nodekey(node), initial[node])
+        comp.dag.nodes[to_nodekey(node)].setdefault(NodeAttributes.VALUE, 0)
+
+    try:
+        run(comp, executor, targets)
+    except LoopDetectedError as exc:
+        # Arbitrary starting states can make a child finish ahead of a parent.
+        # Only accept this when the original walk stops at the same point.
+        return str(exc), executor.completed, states_of(comp)
+    return None, executor.completed, states_of(comp)
 
 
 @st.composite
@@ -147,8 +167,10 @@ def graphs(draw, *, cyclic):
 
 
 @pytest.mark.property
-@settings(max_examples=600, deadline=None)
-@given(data=st.data(), cyclic=st.booleans(), subscribed=st.booleans())
+@pytest.mark.parametrize("cyclic", [False, True])
+@pytest.mark.parametrize("subscribed", [False, True])
+@settings(max_examples=150, deadline=None)
+@given(data=st.data())
 def test_every_step_matches_the_full_walk(data, cyclic, subscribed):
     """Start from arbitrary states and explore schedules, failures, cycles and mutating functions."""
     parents = data.draw(graphs(cyclic=cyclic))
@@ -158,31 +180,15 @@ def test_every_step_matches_the_full_walk(data, cyclic, subscribed):
     actions = data.draw(st.dictionaries(name, action, max_size=2))
     converters = data.draw(st.sets(name, max_size=1))
     choices = data.draw(st.lists(st.integers(0, 8), max_size=30))
-    comp, executor = build(CheckedComputation, parents, choices=choices, actions=actions, converters=converters)
-    if subscribed:
-        comp.subscribe(lambda _event: None)
-    # Set directly, to reach combinations such as a current node below a stale
-    # one without a long script of public calls.
+    initial = {}
     for node in names:
         if data.draw(st.booleans()):
             state = data.draw(st.sampled_from([States.UPTODATE, States.STALE, States.COMPUTABLE, States.PINNED]))
             if state != States.COMPUTABLE or parents[node]:
-                comp._set_state(to_nodekey(node), state)
-        comp.dag.nodes[to_nodekey(node)].setdefault(NodeAttributes.VALUE, 0)
-    # A mutating function can keep a cycle alive for ever, so bound the run.
-    original = executor.wait
-    budget = [60]
-
-    def bounded(futures, return_when):
-        """Stop a schedule that never settles; every step so far was checked."""
-        budget[0] -= 1
-        if budget[0] < 0:
-            raise LoopDetectedError
-        return original(futures, return_when)
-
-    executor.wait = bounded
+                initial[node] = state
     targets = data.draw(st.none() | st.lists(name, min_size=1, unique=True))
-    run(comp, executor, targets)
+    schedule = (parents, choices, actions, converters, subscribed, initial, targets)
+    assert replay(CheckedComputation, *schedule) == replay(FullWalkComputation, *schedule)
 
 
 @pytest.mark.property
@@ -203,9 +209,12 @@ def test_whole_runs_match_the_full_walk(data):
         # Submission order depends on set iteration, so let names decide instead.
         executor.wait = by_name(executor)
         history = []
-        for index, (method, target) in enumerate([("set_stale", "n0"), *edits]):
+        for index, (method, target) in enumerate([("insert", "n0"), *edits]):
             getattr(comp, method)(target, *([index] if method == "insert" else []))
             run(comp, executor)
+            if index == 0:
+                assert len(executor.completed) == len(parents) - 1
+                assert all(comp.state(n) == States.UPTODATE for n in parents)
             history.append(
                 {n: (comp.state(n), comp.value(n)) for n in parents if "value" in comp.dag.nodes[to_nodekey(n)]}
             )
@@ -221,6 +230,7 @@ def by_name(executor):
         waiting = [future for future in executor.calls if future in futures]
         chosen = min(waiting, key=lambda future: str(executor.calls[future][1][0]))
         func, args = executor.calls.pop(chosen)
+        executor.completed.append(args[0])
         chosen.set_result(func(*args))
         return {chosen}, set(futures) - {chosen}
 
