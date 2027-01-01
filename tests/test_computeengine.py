@@ -54,6 +54,7 @@ from loman.nodedefs import _bind_self, identity_function
 from loman.nodekey import to_nodekey
 from loman.visualization import GraphView
 from tests.conftest import BasicFourNodeComputation
+from tests.perf import counting_hashes, fan_out
 
 
 def test_computation_subscription_batches_public_mutations():
@@ -369,6 +370,33 @@ def test_basic():
     assert comp.value("b") == 3
 
     assert set(comp._get_calc_node_names("d")) == {"c", "d"}
+
+
+def test_target_selection_ignores_unrelated_branches():
+    """Widening the graph must not add work to a fixed dependency path."""
+    counts = []
+    for width in (10, 1000):
+        comp = fan_out(width)
+        comp.add_node("target", lambda n0: n0 + 1)
+        with counting_hashes() as calls:
+            selected = comp._get_calc_node_names("target")
+        assert selected == ["n0", "target"]
+        counts.append(calls[0])
+    assert counts[1] <= 2 * counts[0]
+
+
+def test_target_selection_stops_at_pinned_branch_of_diamond():
+    """A pin cuts its own path without hiding a shared dependency on another path."""
+    comp = Computation()
+    comp.add_node("x", value=1)
+    comp.add_node("shared", lambda x: x + 1)
+    comp.add_node("left", lambda shared: shared + 1)
+    comp.add_node("right", lambda shared: shared + 2)
+    comp.add_node("total", lambda left, right: left + right)
+    comp.pin("left", 10)
+    assert comp._get_calc_node_names("total") == ["shared", "right", "total"]
+    comp.compute("total")
+    assert comp.value("total") == 14
 
 
 def test_parameter_mapping():
