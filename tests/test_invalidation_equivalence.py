@@ -167,8 +167,10 @@ def graphs(draw, *, cyclic):
 
 
 @pytest.mark.property
-@settings(max_examples=600, deadline=None)
-@given(data=st.data(), cyclic=st.booleans(), subscribed=st.booleans())
+@pytest.mark.parametrize("cyclic", [False, True])
+@pytest.mark.parametrize("subscribed", [False, True])
+@settings(max_examples=150, deadline=None)
+@given(data=st.data())
 def test_every_step_matches_the_full_walk(data, cyclic, subscribed):
     """Start from arbitrary states and explore schedules, failures, cycles and mutating functions."""
     parents = data.draw(graphs(cyclic=cyclic))
