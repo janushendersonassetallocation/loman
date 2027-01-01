@@ -24,39 +24,17 @@ jobs:
           python-version: "3.12"
 
       # pytest-benchmark collects the profile in a separate, untimed invocation.
-      - name: Measure targeted operations and chain recomputation
+      - name: Measure targeted operations, recomputation and portfolio updates
         env:
           PYTEST_ADDOPTS: >-
-            -k 'test_targeted or test_recompute_chain'
+            -k 'test_targeted or test_recompute_chain or test_recompute_fan_out or test_portfolio'
             --benchmark-cprofile=cumtime
             --benchmark-cprofile-loops=1
             --benchmark-cprofile-dump=_tests/benchmarks/targeted
         run: make benchmark
 
       - name: Report medians and verify profile collection
-        run: |
-          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          from pathlib import Path
-
-          output = Path("_tests/benchmarks")
-          rows = json.loads((output / "results.json").read_text())["benchmarks"]
-          if not any(row["name"].startswith("test_targeted_") for row in rows):
-              raise SystemExit("No targeted benchmarks ran")
-          if not any(row["name"].startswith("test_recompute_chain[") for row in rows):
-              raise SystemExit("No chain recomputation benchmarks ran")
-          print("### Computation profiles")
-          print("| Operation | Graph size | Median (ms) |")
-          print("| --- | --- | ---: |")
-          for row in rows:
-              name = row["name"]
-              if not row.get("cprofile") or not (output / f"targeted-{name}.prof").is_file():
-                  raise SystemExit(f"Missing profile for {name}")
-              operation = name.split("[")[0].removeprefix("test_").removeprefix("targeted_")
-              params = row["params"]
-              size = f"{params['length']} nodes" if "length" in params else f"{params['width']} leaves"
-              print(f"| {operation} | {size} | {row['stats']['median'] * 1000:.3f} |")
-          PY
+        run: python scripts/profile_summary.py >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
