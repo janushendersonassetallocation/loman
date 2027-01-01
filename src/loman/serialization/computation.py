@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import contextvars
-import io
 import json
 import warnings
 import zipfile
@@ -12,7 +11,7 @@ from typing import Any, ClassVar, NamedTuple, TextIO
 
 from loman.consts import EdgeAttributes, NodeAttributes, States, SystemTags
 from loman.exception import SerializationError
-from loman.nodekey import parse_nodekey
+from loman.nodekey import NodeKey, parse_nodekey
 
 from .blobs import (
     CONTAINER_STORE,
@@ -22,6 +21,7 @@ from .blobs import (
     BlobWriter,
     DirBlobStore,
     ZipBlobStore,
+    dump_manifest,
     read_dir_manifest,
     read_zip_manifest,
     write_dir_container,
@@ -488,9 +488,8 @@ class ComputationSerializer:
         Always the readable single-document form: a string has nowhere to put
         out-of-line bytes.
         """
-        buf = io.StringIO()
-        self._dump_document(comp, buf, READABLE)
-        return buf.getvalue()
+        # A string result can use the one-shot encoder. File writes still stream.
+        return dump_manifest(self._build_manifest(comp, {}, READABLE, "json"))
 
     def _serialize_node_value(self, node_key: Any, state: States | None, node_data: dict[str, Any]) -> tuple[Any, bool]:
         """Return ``(encoded_value, has_value)`` for a node that should be serialized.
@@ -754,8 +753,6 @@ class ComputationSerializer:
         a map of its own. The root computation's own metadata is keyed by the
         empty string.
         """
-        from loman.nodekey import NodeKey
-
         out: dict[str, Any] = {}
         for node_key, metadata in getattr(comp, "_metadata", {}).items():
             key = "" if node_key == NodeKey.root() else str(node_key)
@@ -764,8 +761,6 @@ class ComputationSerializer:
 
     def _restore_metadata(self, comp: Any, encoded: dict[str, Any]) -> None:
         """Apply a serialized metadata map back onto *comp*."""
-        from loman.nodekey import NodeKey
-
         for key, metadata in encoded.items():
             node_key = NodeKey.root() if key == "" else parse_nodekey(key)
             comp._metadata[node_key] = self._t.from_dict(metadata)
@@ -839,9 +834,13 @@ class ComputationSerializer:
         self._allow_code = allow_code
         comp = Computation()
 
+        # Edge endpoints normally repeat the exact names from the node table.
+        # Reuse immutable keys only within this document.
+        keys: dict[str, NodeKey] = {}
         for node_info in data["nodes"]:
             raw_key = node_info["key"]
             node_key = parse_nodekey(raw_key)
+            keys[raw_key] = node_key
             state_name = node_info["state"]
             state = States[state_name] if state_name is not None else None
             serialize_flag: bool = node_info.get("serialize", True)
@@ -882,8 +881,12 @@ class ComputationSerializer:
                 node_data[NodeAttributes.TAG].add(tag)
 
         for edge_info in data["edges"]:
-            src_key = parse_nodekey(edge_info["src"])
-            dst_key = parse_nodekey(edge_info["dst"])
+            # Older or hand-written documents may use an alternative path
+            # spelling. Preserve the parser's handling of those endpoints.
+            src = edge_info["src"]
+            src_key = keys[src] if src in keys else parse_nodekey(src)
+            dst = edge_info["dst"]
+            dst_key = keys[dst] if dst in keys else parse_nodekey(dst)
             param_type_str = edge_info.get("param_type")
             param_val = edge_info.get("param")
 
