@@ -108,15 +108,23 @@ class ExecutionPlan:
         ).set_index("node")
 
 
-def _ordered_nodes(dag: nx.DiGraph, nodes: Collection[NodeKey]) -> tuple[NodeKey, ...]:
-    """Return *nodes* in graph insertion order."""
-    return tuple(node for node in dag.nodes if node in nodes)
+def _selected_order(dag: nx.DiGraph, selected: set[NodeKey]) -> dict[NodeKey, int]:
+    """Index selected keys once in insertion order, stopping after the last match."""
+    order: dict[NodeKey, int] = {}
+    if selected:
+        for node in dag:
+            if node in selected:
+                order[node] = len(order)
+                if len(order) == len(selected):
+                    break
+    return order
 
 
-def _find_cycles(dag: nx.DiGraph, nodes: Collection[NodeKey]) -> tuple[tuple[NodeKey, ...], ...]:
+def _find_cycles(dag: nx.DiGraph, node_order: Mapping[NodeKey, int]) -> tuple[tuple[NodeKey, ...], ...]:
     """Return cyclic strongly connected components in graph insertion order."""
-    node_order = {node: index for index, node in enumerate(dag.nodes)}
-    graph = dag.subgraph(nodes)
+    # Reversing edges preserves strongly connected components. Walk predecessors
+    # on narrow plans so a shared input's unrelated consumers are never scanned.
+    graph = dag if len(node_order) == len(dag) else dag.reverse(copy=False).subgraph(node_order)
     components = []
     for component in nx.strongly_connected_components(graph):
         if len(component) > 1 or any(graph.has_edge(node, node) for node in component):
@@ -133,25 +141,33 @@ def validate_graph(
     executor_nodes: Collection[NodeKey] | None = None,
 ) -> ValidationReport:
     """Inspect a graph, or a subset of it, without changing it."""
-    selected = set(dag.nodes if nodes is None else nodes)
+    selected = set(dag if nodes is None else nodes)
+    node_order = _selected_order(dag, selected)
     checked_executors = selected if executor_nodes is None else set(executor_nodes)
+    return _validate_ordered(dag, executor_map, node_order, checked_executors)
 
-    placeholders: set[NodeKey] = set()
-    uninitialized_inputs: set[NodeKey] = set()
-    error_nodes: set[NodeKey] = set()
+
+def _validate_ordered(
+    dag: nx.DiGraph,
+    executor_map: Mapping[str, object],
+    node_order: Mapping[NodeKey, int],
+    checked_executors: set[NodeKey],
+) -> ValidationReport:
+    """Collect findings directly in the order shared by every field in the plan."""
+    placeholders: list[NodeKey] = []
+    uninitialized_inputs: list[NodeKey] = []
+    error_nodes: list[NodeKey] = []
     missing_executors: list[tuple[NodeKey, str]] = []
 
-    for node_key in dag.nodes:
-        if node_key not in selected:
-            continue
+    for node_key in node_order:
         node = dag.nodes[node_key]
         state = node.get(NodeAttributes.STATE)
         if state == States.PLACEHOLDER:
-            placeholders.add(node_key)
+            placeholders.append(node_key)
         elif state != States.ERROR and state not in _CURRENT_STATES and node.get(NodeAttributes.FUNC) is None:
-            uninitialized_inputs.add(node_key)
+            uninitialized_inputs.append(node_key)
         if state == States.ERROR:
-            error_nodes.add(node_key)
+            error_nodes.append(node_key)
 
         executor_name = node.get(NodeAttributes.EXECUTOR)
         if (
@@ -163,10 +179,10 @@ def validate_graph(
             missing_executors.append((node_key, executor_name))
 
     return ValidationReport(
-        cycles=_find_cycles(dag, selected),
-        placeholders=_ordered_nodes(dag, placeholders),
-        uninitialized_inputs=_ordered_nodes(dag, uninitialized_inputs),
-        error_nodes=_ordered_nodes(dag, error_nodes),
+        cycles=_find_cycles(dag, node_order),
+        placeholders=tuple(placeholders),
+        uninitialized_inputs=tuple(uninitialized_inputs),
+        error_nodes=tuple(error_nodes),
         missing_executors=tuple(missing_executors),
     )
 
@@ -199,7 +215,8 @@ def create_execution_plan(
     plan_targets = tuple(dag.nodes) if targets is None else tuple(dict.fromkeys(targets))
     selected, current = _select_required_nodes(dag, plan_targets)
     pending = selected - current
-    validation = validate_graph(dag, executor_map, nodes=selected, executor_nodes=pending)
+    node_order = _selected_order(dag, selected)
+    validation = _validate_ordered(dag, executor_map, node_order, pending)
 
     blocker_reasons: dict[NodeKey, str] = {}
     blocker_reasons.update((node, "Node has no definition") for node in validation.placeholders)
@@ -212,19 +229,19 @@ def create_execution_plan(
         (node, f"Executor {executor_name!r} is not configured") for node, executor_name in validation.missing_executors
     )
 
-    pending_graph = dag.subgraph(pending)
     blocked_by: dict[NodeKey, set[NodeKey]] = {node: {node} for node in blocker_reasons if node in pending}
-    for blocker in blocker_reasons:
-        if blocker in pending:
-            for descendent in nx.descendants(pending_graph, blocker):
-                blocked_by.setdefault(descendent, set()).add(blocker)
+    if blocked_by:
+        pending_graph = dag.subgraph(pending)
+        for blocker in blocker_reasons:
+            if blocker in pending:
+                for descendent in nx.descendants(pending_graph, blocker):
+                    blocked_by.setdefault(descendent, set()).add(blocker)
 
     blocked = set(blocked_by)
-    node_order = {node: index for index, node in enumerate(dag.nodes)}
-
     runnable = pending - blocked
-    runnable_graph = dag.subgraph(runnable)
-    execution_order = tuple(nx.topological_sort(runnable_graph))
+    # Validation already excluded self-loops. For larger sets keep the original
+    # NetworkX view so ties in topological ordering are resolved as before.
+    execution_order = tuple(runnable) if len(runnable) < 2 else tuple(nx.topological_sort(dag.subgraph(runnable)))
     assignments = tuple(
         (
             node_key,
@@ -236,17 +253,17 @@ def create_execution_plan(
     )
 
     return ExecutionPlan(
-        targets=None if targets is None else tuple(dict.fromkeys(targets)),
+        targets=None if targets is None else plan_targets,
         execution_order=execution_order,
-        current_nodes=_ordered_nodes(dag, current),
-        blocked_nodes=_ordered_nodes(dag, blocked),
-        node_states=tuple((node, dag.nodes[node][NodeAttributes.STATE]) for node in dag.nodes if node in selected),
+        current_nodes=tuple(node for node in node_order if node in current),
+        blocked_nodes=tuple(node for node in node_order if node in blocked),
+        node_states=tuple((node, dag.nodes[node][NodeAttributes.STATE]) for node in node_order),
         blocked_by=tuple(
             (node, tuple(sorted(blocked_by[node], key=node_order.__getitem__)))
-            for node in dag.nodes
+            for node in node_order
             if node in blocked_by
         ),
-        blocker_reasons=tuple((node, blocker_reasons[node]) for node in dag.nodes if node in blocker_reasons),
+        blocker_reasons=tuple((node, blocker_reasons[node]) for node in node_order if node in blocker_reasons),
         executor_assignments=assignments,
         validation=validation,
     )
