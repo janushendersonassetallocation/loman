@@ -122,9 +122,9 @@ def aggregate_states(states: Sequence[States | None]) -> States | None:
     """
     if len(states) == 1:
         return states[0]
-    if any(s == States.ERROR for s in states):
+    if States.ERROR in states:
         return States.ERROR
-    if any(s == States.STALE for s in states):
+    if States.STALE in states:
         return States.STALE
     first = states[0] if states else None
     return first if all(s == first for s in states) else None

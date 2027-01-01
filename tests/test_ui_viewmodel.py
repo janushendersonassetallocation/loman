@@ -325,3 +325,39 @@ class TestStateLabelProperties:
         label = state_label(states)
 
         assert label == MIXED_STATE_LABEL or label in {state.name for state in States}
+
+
+@pytest.mark.parametrize("collapse", [False, True])
+def test_repaint_matches_original_reduction(collapse):
+    """Compare every repaint with the full reduction, including mixed and error states."""
+    comp = Computation()
+    comp.add_node("x", value=1)
+    comp.add_node("book/price", value=5)
+    comp.add_node("book/result", lambda x: 1 / x, kwds={"x": "x"})
+    view = comp.draw(collapse_all=collapse)
+
+    def check():
+        """Reduce each membership using the original priority rules."""
+        expected = {}
+        for key, node_id in view.node_index_map.items():
+            states = [comp.state(member) for member in view.original_nodes[key]]
+            if any(state == States.ERROR for state in states):
+                expected[node_id] = "ERROR"
+            elif any(state == States.STALE for state in states):
+                expected[node_id] = "STALE"
+            elif states and all(state == states[0] for state in states):
+                expected[node_id] = states[0].name
+            else:
+                expected[node_id] = MIXED_STATE_LABEL
+        assert node_states(view) == expected
+
+    check()
+    comp.compute_all()
+    check()
+    comp.insert("x", 0)
+    check()
+    comp.compute_all()
+    check()
+    comp.insert("x", 2)
+    comp.compute_all()
+    check()
