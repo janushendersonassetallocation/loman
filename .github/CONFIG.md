@@ -153,6 +153,14 @@ layer; a build argument would be readable with `docker history` (#1691). See
 Set `RHIZA_SETUP_ENABLED=true` and commit a consumer-owned
 `.github/actions/rhiza-setup/action.yml` (or `action.yaml`). The action receives
 `purpose` and the optional `RHIZA_SETUP_CREDENTIALS` secret as `credentials`.
+To store that secret, or any other the workflows read, under a name of your own, map it
+under `secrets:` in `.rhiza/template.yml` and sync:
+
+```yaml
+secrets:
+  RHIZA_SETUP_CREDENTIALS: MOSEKLM_LICENSE
+```
+
 Keep provider settings inside that action; no repository variables are forwarded.
 Setup exports through `GITHUB_ENV` survive an unset legacy `UV_EXTRA_INDEX_URL`
 secret. Publication is independent: built-in PyPI remains the default.
