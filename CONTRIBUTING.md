@@ -31,11 +31,12 @@ Run `make benchmark` for the full benchmark suite. To reproduce the targeted
 CI profiles locally, run this from the repository root in Bash.
 
 ```bash
-PYTEST_ADDOPTS="-k test_targeted --benchmark-cprofile=cumtime --benchmark-cprofile-loops=1 --benchmark-cprofile-dump=_tests/benchmarks/targeted" make benchmark
+PYTEST_ADDOPTS="-k 'test_targeted or test_recompute_chain' --benchmark-cprofile=cumtime --benchmark-cprofile-loops=1 --benchmark-cprofile-dump=_tests/benchmarks/targeted" make benchmark
 ```
 
-The benchmarks request one leaf in graphs with 100, 1,000 and 10,000 leaves.
-They measure planning, computing a current leaf and recomputing a stale leaf.
+The benchmarks measure planning and computing individual leaves, requesting
+multiple leaves that share dependencies, and recomputing a whole chain.
+The summary reports fan-out width in leaves and chain length in nodes.
 Graph construction and input changes happen outside the timed calls. Compare
 medians across widths to see how unrelated leaves affect the same request.
 

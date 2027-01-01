@@ -18,6 +18,10 @@ from loman.nodekey import to_nodekey
 class ReferenceComputation(Computation):
     """Keep the copy-and-prune algorithm from 2ddc39f independent of production traversal."""
 
+    def _set_descendents_stale_once(self, node_key, settled):
+        """Also use the original full invalidation walk for public execution comparisons."""
+        self._set_descendents(node_key, States.STALE)
+
     def _get_calc_node_keys(self, node_key, selected=frozenset()):
         """Use two ancestor queries and NetworkX's own cycle check, ignoring earlier targets."""
         graph = nx.DiGraph()
@@ -274,3 +278,47 @@ def test_invalid_second_target_prevents_partial_execution(engine):
     with pytest.raises(ValidationError, match="missing is placeholder"):
         comp.compute(["valid", "invalid"])
     assert comp.state("valid") == States.COMPUTABLE
+
+
+@pytest.mark.parametrize("engine", [ReferenceComputation, Computation])
+@pytest.mark.parametrize(("target", "expected"), [("leaf", 12), ("total", 120)])
+def test_generator_mutation_refreshes_shared_dependencies(engine, target, expected):
+    """A repeated target or a later consumer must see an input changed between yields."""
+    with ThreadPoolExecutor(1) as executor:
+        comp = engine(default_executor=executor)
+        comp.add_node("x", value=1)
+        comp.add_node("mid", lambda x: x + 1)
+        comp.add_node("leaf", lambda mid: mid + 1)
+        comp.add_node("total", lambda leaf: leaf * 10)
+        comp.compute("total")
+        assert comp.value("total") == 30
+
+        def targets():
+            """Select while cached, invalidate the chain, then request it again."""
+            yield "leaf"
+            comp.insert("x", 10)
+            yield target
+
+        comp.compute(targets(), raise_exceptions=True)
+        assert comp.state(target) == States.UPTODATE
+        assert comp.value(target) == expected
+
+
+def test_generator_keeps_work_selected_before_each_mutation():
+    """Refresh traversal without discarding pending work from earlier yields."""
+    comp = Computation()
+    comp.add_node("x", value=1)
+    comp.add_node("first", lambda x: x + 1)
+    comp.add_node("second", lambda x: x + 2)
+    comp.add_node("third", lambda x: x + 3)
+
+    def targets():
+        """Keep independent pending leaves across two input changes."""
+        yield "first"
+        comp.insert("x", 2)
+        yield "second"
+        comp.insert("x", 3)
+        yield "third"
+
+    comp.compute(targets(), raise_exceptions=True)
+    assert comp.value(["first", "second", "third"]) == [4, 5, 6]

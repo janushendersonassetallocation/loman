@@ -24,10 +24,10 @@ jobs:
           python-version: "3.12"
 
       # pytest-benchmark collects the profile in a separate, untimed invocation.
-      - name: Measure single-target operations
+      - name: Measure targeted operations and chain recomputation
         env:
           PYTEST_ADDOPTS: >-
-            -k test_targeted
+            -k 'test_targeted or test_recompute_chain'
             --benchmark-cprofile=cumtime
             --benchmark-cprofile-loops=1
             --benchmark-cprofile-dump=_tests/benchmarks/targeted
@@ -41,17 +41,21 @@ jobs:
 
           output = Path("_tests/benchmarks")
           rows = json.loads((output / "results.json").read_text())["benchmarks"]
-          if not rows:
+          if not any(row["name"].startswith("test_targeted_") for row in rows):
               raise SystemExit("No targeted benchmarks ran")
-          print("### Single-target operations")
-          print("| Operation | Leaves | Median (ms) |")
-          print("| --- | ---: | ---: |")
+          if not any(row["name"].startswith("test_recompute_chain[") for row in rows):
+              raise SystemExit("No chain recomputation benchmarks ran")
+          print("### Computation profiles")
+          print("| Operation | Graph size | Median (ms) |")
+          print("| --- | --- | ---: |")
           for row in rows:
               name = row["name"]
               if not row.get("cprofile") or not (output / f"targeted-{name}.prof").is_file():
                   raise SystemExit(f"Missing profile for {name}")
-              operation = name.split("[")[0].removeprefix("test_targeted_")
-              print(f"| {operation} | {row['params']['width']} | {row['stats']['median'] * 1000:.3f} |")
+              operation = name.split("[")[0].removeprefix("test_").removeprefix("targeted_")
+              params = row["params"]
+              size = f"{params['length']} nodes" if "length" in params else f"{params['width']} leaves"
+              print(f"| {operation} | {size} | {row['stats']['median'] * 1000:.3f} |")
           PY
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
