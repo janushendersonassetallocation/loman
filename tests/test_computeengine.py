@@ -54,7 +54,7 @@ from loman.nodedefs import _bind_self, identity_function
 from loman.nodekey import to_nodekey
 from loman.visualization import GraphView
 from tests.conftest import BasicFourNodeComputation
-from tests.perf import counting_hashes, fan_out
+from tests.perf import chain, counting_hashes, fan_out
 
 
 def test_computation_subscription_batches_public_mutations():
@@ -383,6 +383,22 @@ def test_target_selection_ignores_unrelated_branches():
         assert selected == ["n0", "target"]
         counts.append(calls[0])
     assert counts[1] <= 2 * counts[0]
+
+
+def test_target_selection_walks_shared_dependencies_once():
+    """Each extra target must cost its own edges, not another walk of the shared chain."""
+    depth = 100
+    counts = []
+    for width in (10, 20):
+        comp = chain(depth)
+        for i in range(width):
+            comp.add_node(f"n{i}", lambda p: p + 1, kwds={"p": f"x{depth - 1}"})
+        comp._compute_nodes = lambda *_args, **_kwargs: None
+        with counting_hashes() as calls:
+            comp.compute([f"n{i}" for i in range(width)])
+        counts.append(calls[0])
+    # Measured at 18 per extra target, against about 2,500 when each re-walks the chain.
+    assert (counts[1] - counts[0]) / 10 < depth
 
 
 def test_target_selection_stops_at_pinned_branch_of_diamond():

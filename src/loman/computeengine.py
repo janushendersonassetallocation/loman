@@ -9,7 +9,7 @@ import types
 import warnings
 import weakref
 from collections import defaultdict
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Executor, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -1481,8 +1481,24 @@ class Computation:
                     self._set_error(node_key, exc, tb)
                 computed.add(node_key)
 
-    def _get_calc_node_keys(self, node_key: NodeKey) -> list[NodeKey]:
-        """Get node keys that need to be computed for a target node."""
+    def _get_calc_node_keys(self, node_key: NodeKey, selected: Collection[NodeKey] = frozenset()) -> list[NodeKey]:
+        """Get node keys that need to be computed for a target node.
+
+        :param node_key: Target node.
+        :param selected: Nodes already returned for earlier targets of the same request. Their dependencies have
+            been validated and collected, so the walk stops there and the result omits them.
+        """
+        # A selected target needs nothing more, whichever walk reached it first.
+        if node_key in selected:
+            return []
+        # A current target is the exception: earlier walks stopped at it, so they
+        # never saw a cycle running back through it. Walk its ancestors in full.
+        # An unknown target falls through, so NetworkX reports it as it always has.
+        if node_key in self.dag and self.dag.nodes[node_key][NodeAttributes.STATE] in (
+            States.UPTODATE,
+            States.PINNED,
+        ):
+            selected = frozenset()
         # Only current *ancestors* cut off traversal. Always include the target,
         # even when current, so a cycle through it is still diagnosed.
         required = nx.DiGraph()
@@ -1501,6 +1517,10 @@ class Computation:
                     if state == States.PLACEHOLDER:
                         msg = f"Cannot compute {node_key} because {parent} is placeholder"
                         raise ValidationError(msg)
+                    # After the state checks, because an earlier *target* is
+                    # selected without them: only its ancestors are validated.
+                    if parent in selected:
+                        continue
                     pending.append(parent)
                 # Keep every edge, including shared dependencies and back edges.
                 required.add_edge(parent, child)
@@ -1544,7 +1564,7 @@ class Computation:
             if not targets:
                 targets = [node_key]
             for target in targets:
-                calc_nodes.update(self._get_calc_node_keys(target))
+                calc_nodes.update(self._get_calc_node_keys(target, calc_nodes))
         self._compute_nodes(calc_nodes, raise_exceptions=raise_exceptions)
 
     @_notifies_subscribers()
