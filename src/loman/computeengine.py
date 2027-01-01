@@ -9,7 +9,7 @@ import types
 import warnings
 import weakref
 from collections import defaultdict
-from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Executor, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -206,6 +206,7 @@ def _notifies_subscribers(*, graph_changed: bool = False) -> Callable[[F], F]:
         @functools.wraps(method)
         def wrapped(self: "Computation", *args: Any, **kwargs: Any) -> Any:
             """Run the method inside a change batch, publishing when it unwinds."""
+            self._mutation_count += 1
             if self._change_depth == 0 and not self._subscriptions:
                 return method(self, *args, **kwargs)
             self._change_depth += 1
@@ -566,6 +567,9 @@ class Computation:
         self._subscriptions: list[_Subscription] = []
         self._revision = 0
         self._change_depth = 0
+        # Counts public mutations, so a running computation can tell that a node
+        # function or converter has changed states behind its back.
+        self._mutation_count = 0
         self._publishing = False
         self._pending_changed_nodes: set[NodeKey] = set()
         self._pending_graph_changed = False
@@ -1308,6 +1312,46 @@ class Computation:
         descendents = self._get_descendents(node_key, {States.PINNED})
         self._set_states(descendents, state)
 
+    def _set_descendents_stale_once(self, node_key: NodeKey, settled: set[NodeKey]) -> None:
+        """Mark descendants stale, skipping subtrees this run has already marked.
+
+        Leaves every node in the state ``_set_descendents(node_key, STALE)``
+        would, but a chain costs one step per completed node instead of a walk
+        to its end.
+
+        ``settled`` holds the nodes marked so far in this run. The invariant is
+        that a settled node which is *still* stale has only stale descendants,
+        up to pins, so the walk can stop there. Being stale is not enough by
+        itself: a value inserted below a stale node leaves a current node
+        underneath it, which still has to be marked. The caller clears
+        ``settled`` whenever something could have broken the invariant.
+
+        :param node_key: Node which has just been calculated.
+        :param settled: Nodes already marked in this run. Updated in place.
+        """
+        marked: set[NodeKey] = set()
+        pending = [node_key]
+        cyclic = False
+        while pending:
+            for child in self.dag.successors(pending.pop()):
+                if child == node_key:
+                    cyclic = True
+                    continue
+                if child in marked:
+                    continue
+                state = self.dag.nodes[child][NodeAttributes.STATE]
+                if state == States.PINNED or (state == States.STALE and child in settled):
+                    continue
+                marked.add(child)
+                pending.append(child)
+        self._set_states(marked, States.STALE)
+        if cyclic:
+            # The node is its own descendant but is not marked, so the nodes
+            # above it on the cycle are stale with a current node below them.
+            settled.clear()
+        else:
+            settled.update(marked)
+
     def _set_uninitialized(self, node_key: NodeKey) -> None:
         """Set a node to uninitialized state and clear its value."""
         self._set_states([node_key], States.UNINITIALIZED)
@@ -1442,6 +1486,8 @@ class Computation:
             futs[fut] = name
 
         computed: set[NodeKey] = set()
+        settled: set[NodeKey] = set()
+        mutation_count = self._mutation_count
 
         for node_key in node_keys_set:
             node0 = self.dag.nodes[node_key]
@@ -1462,10 +1508,19 @@ class Computation:
                     self._set_error(node_key, exc, tb)
                     raise
                 delta = (end_dt - start_dt).total_seconds()
+                # An ancestor finished while this node was running and marked it
+                # stale. It is about to become current underneath that ancestor's
+                # other stale descendants, so nothing marked so far can be trusted.
+                if node0[NodeAttributes.STATE] != States.COMPUTABLE:
+                    settled.clear()
                 if exc is None:
                     self._set_state_and_value(node_key, States.UPTODATE, value, throw_conversion_exception=False)
                     node0[NodeAttributes.TIMING] = TimingData(start_dt, end_dt, delta)
-                    self._set_descendents(node_key, States.STALE)
+                    # Checked after the converter, which is user code too.
+                    if self._mutation_count != mutation_count:
+                        settled.clear()
+                        mutation_count = self._mutation_count
+                    self._set_descendents_stale_once(node_key, settled)
                     for n in self.dag.successors(node_key):
                         LOG.debug("%s %s %s", node_key, n, computed)
                         if n in computed:
@@ -1481,33 +1536,51 @@ class Computation:
                     self._set_error(node_key, exc, tb)
                 computed.add(node_key)
 
-    def _get_calc_node_keys(self, node_key: NodeKey) -> list[NodeKey]:
-        """Get node keys that need to be computed for a target node."""
-        g = nx.DiGraph()
-        g.add_nodes_from(self.dag.nodes)
-        g.add_edges_from(self.dag.edges)
-        for n in nx.ancestors(g, node_key):
-            node = self.dag.nodes[n]
-            state = node[NodeAttributes.STATE]
-            if state == States.UPTODATE or state == States.PINNED:
-                g.remove_node(n)
+    def _get_calc_node_keys(self, node_key: NodeKey, selected: Collection[NodeKey] = frozenset()) -> list[NodeKey]:
+        """Get node keys that need to be computed for a target node.
 
-        ancestors = nx.ancestors(g, node_key)
-        for n in ancestors:
-            node = self.dag.nodes[n]
-            state = node[NodeAttributes.STATE]
+        :param node_key: Target node.
+        :param selected: Nodes already returned for earlier targets of the same request. Their dependencies have
+            been validated and collected, so the walk stops there and the result omits them.
+        """
+        # A selected target needs nothing more, whichever walk reached it first.
+        if node_key in selected:
+            return []
+        # A current target is the exception: earlier walks stopped at it, so they
+        # never saw a cycle running back through it. Walk its ancestors in full.
+        # An unknown target falls through, so NetworkX reports it as it always has.
+        if node_key in self.dag and self.dag.nodes[node_key][NodeAttributes.STATE] in (
+            States.UPTODATE,
+            States.PINNED,
+        ):
+            selected = frozenset()
+        # Only current *ancestors* cut off traversal. Always include the target,
+        # even when current, so a cycle through it is still diagnosed.
+        required = nx.DiGraph()
+        required.add_node(node_key)
+        pending = [node_key]
+        while pending:
+            child = pending.pop()
+            for parent in self.dag.predecessors(child):
+                if parent not in required:
+                    state = self.dag.nodes[parent][NodeAttributes.STATE]
+                    if state in (States.UPTODATE, States.PINNED):
+                        continue
+                    if state == States.UNINITIALIZED and not self.dag.pred[parent]:
+                        msg = f"Cannot compute {node_key} because {parent} uninitialized"
+                        raise ValidationError(msg)
+                    if state == States.PLACEHOLDER:
+                        msg = f"Cannot compute {node_key} because {parent} is placeholder"
+                        raise ValidationError(msg)
+                    # After the state checks, because an earlier *target* is
+                    # selected without them: only its ancestors are validated.
+                    if parent in selected:
+                        continue
+                    pending.append(parent)
+                # Keep every edge, including shared dependencies and back edges.
+                required.add_edge(parent, child)
 
-            if state == States.UNINITIALIZED and len(self.dag.pred[n]) == 0:
-                msg = f"Cannot compute {node_key} because {n} uninitialized"
-                raise ValidationError(msg)
-            if state == States.PLACEHOLDER:
-                msg = f"Cannot compute {node_key} because {n} is placeholder"
-                raise ValidationError(msg)
-
-        ancestors.add(node_key)
-        g = g.subgraph(ancestors).copy()
-        nodes_sorted = topological_sort(g)
-        return list(nodes_sorted)
+        return topological_sort(required)
 
     def _get_calc_node_names(self, name: Name) -> Names:
         """Get node names that need to be computed for a target node."""
@@ -1546,7 +1619,7 @@ class Computation:
             if not targets:
                 targets = [node_key]
             for target in targets:
-                calc_nodes.update(self._get_calc_node_keys(target))
+                calc_nodes.update(self._get_calc_node_keys(target, calc_nodes))
         self._compute_nodes(calc_nodes, raise_exceptions=raise_exceptions)
 
     @_notifies_subscribers()
