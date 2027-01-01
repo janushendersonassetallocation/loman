@@ -231,6 +231,10 @@ def _parse_nodekey(path_str: str, end: int) -> NodeKey:
 
 def parse_nodekey(path_str: str) -> NodeKey:
     """Parse a string representation into a NodeKey."""
+    # A single unquoted component is already in its final form. Keep
+    # subclasses on the parser path, which normalizes them to plain strings.
+    if type(path_str) is str and path_str and path_str[0] != '"' and "/" not in path_str:
+        return NodeKey((path_str,))
     return _parse_nodekey(path_str, 0)
 
 
