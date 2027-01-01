@@ -241,7 +241,7 @@ def main(argv: Sequence[str] | None = None, environment: Mapping[str, str] | Non
         else:
             outputs = validate_artifact_url(env["ARTIFACT_URL"])
         if outputs:
-            with Path(env["GITHUB_OUTPUT"]).open("a") as output:
+            with Path(env["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
                 for key, value in outputs.items():
                     print(f"{key}={value}", file=output)
     except PublisherError as error:
