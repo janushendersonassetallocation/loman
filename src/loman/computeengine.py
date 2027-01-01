@@ -10,7 +10,7 @@ import warnings
 import weakref
 from collections import defaultdict
 from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
-from concurrent.futures import FIRST_COMPLETED, Executor, ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, CancelledError, Executor, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import Enum
@@ -443,6 +443,17 @@ def computation_factory(
         return wrap
 
     return wrap(maybe_cls)
+
+
+def _future_failed_with(future: Future[Any], exc: Exception) -> bool:
+    """Distinguish a worker failure from an interruption of the waiting caller."""
+    if not future.done():
+        return False
+    if future.cancelled():
+        return isinstance(exc, CancelledError)
+    # Completion can race with a caller deadline. Only the worker's own
+    # exception should be recorded, even if both raised the same type.
+    return future.exception() is exc
 
 
 def _eval_node(
@@ -1475,15 +1486,18 @@ class Computation:
         """Compute multiple nodes, handling dependencies and parallel execution."""
         LOG.debug(f"Computing nodes {node_keys}")
 
-        futs: dict[Any, NodeKey] = {}
+        futs: dict[Future[Any], NodeKey] = {}
+        single: Future[Any] | None = None
         node_keys_set = set(node_keys)
 
         def run(name: NodeKey) -> None:
             """Submit a node computation to an executor."""
+            nonlocal single
             f, executor_name, args, kwds = self._get_func_args_kwds(name)
             executor = self.default_executor if executor_name is None else self.executor_map[executor_name]
             fut = executor.submit(_eval_node, name, f, args, kwds, raise_exceptions)
             futs[fut] = name
+            single = fut if len(futs) == 1 and type(executor) is ThreadPoolExecutor else None
 
         computed: set[NodeKey] = set()
         settled: set[NodeKey] = set()
@@ -1496,17 +1510,26 @@ class Computation:
                 run(node_key)
 
         while len(futs) > 0:
-            done, _not_done = wait(futs.keys(), return_when=FIRST_COMPLETED)
+            # result() already waits. Skip installing a FIRST_COMPLETED waiter
+            # when a standard thread pool has just one job. Keep the original
+            # wait protocol for custom executors and competing completions.
+            done: Iterable[Future[Any]]
+            if single is not None:
+                done = (single,)
+            else:
+                done, _not_done = wait(futs.keys(), return_when=FIRST_COMPLETED)
             for fut in done:
                 node_key = futs.pop(fut)
-                node0 = self.dag.nodes[node_key]
                 try:
                     value, exc, tb, start_dt, end_dt = fut.result()
                 except Exception as e:
+                    if single is fut and not _future_failed_with(fut, e):
+                        raise
                     exc = e
                     tb = traceback.format_exc()
                     self._set_error(node_key, exc, tb)
                     raise
+                node0 = self.dag.nodes[node_key]
                 delta = (end_dt - start_dt).total_seconds()
                 # An ancestor finished while this node was running and marked it
                 # stale. It is about to become current underneath that ancestor's
