@@ -878,9 +878,11 @@ class Computation:
         if tags is None:
             tags = []
 
+        replacing = node_key in self.dag
         self.dag.add_node(node_key)
-        pred_edges = [(p, node_key) for p in self.dag.predecessors(node_key)]
-        self.dag.remove_edges_from(pred_edges)
+        if replacing:
+            pred_edges = [(p, node_key) for p in self.dag.predecessors(node_key)]
+            self.dag.remove_edges_from(pred_edges)
         node = self.dag.nodes[node_key]
 
         if metadata is None:
@@ -906,7 +908,10 @@ class Computation:
             args_count = self._process_function_args(node_key, node, args)
             param_map, default_names = self._build_param_map(func, node_key, args_count, kwds, inspect)
             self._process_function_kwds(node_key, node, param_map, default_names)
-            self._set_descendents(node_key, States.STALE)
+            # Check after wiring inputs. A placeholder or replacement can
+            # already have consumers, and signature inspection can run user code.
+            if self.dag.succ[node_key]:
+                self._set_descendents(node_key, States.STALE)
 
         if has_value:
             self._set_uptodate(node_key, value)
