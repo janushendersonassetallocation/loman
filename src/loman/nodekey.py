@@ -32,6 +32,27 @@ class NodeKey:
 
     parts: tuple[Hashable, ...]
 
+    _cached_hash: ClassVar[int | None] = None
+
+    def __hash__(self) -> int:
+        """Reuse the frozen dataclass hash across graph and state lookups."""
+        result = self._cached_hash
+        if result is None:
+            # Preserve the original dataclass hash and hence set iteration order.
+            result = hash((self.parts,))
+            object.__setattr__(self, "_cached_hash", result)
+        return result
+
+    def __getstate__(self) -> object:
+        """Leave process-specific hashes out of pickles, including subclass state."""
+        state = super().__getstate__()
+        # A subclass with slots has a separate slot dictionary.
+        attrs = state[0] if isinstance(state, tuple) else state
+        if isinstance(attrs, dict) and "_cached_hash" in attrs:
+            saved = {key: value for key, value in attrs.items() if key != "_cached_hash"}
+            return (saved, state[1]) if isinstance(state, tuple) else saved
+        return state
+
     def __str__(self) -> str:
         """Return string representation using path notation."""
         return "/".join([quote_part(part) for part in self.parts])
