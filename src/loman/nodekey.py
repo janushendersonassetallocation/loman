@@ -49,9 +49,8 @@ class NodeKey:
         # A subclass with slots has a separate slot dictionary.
         attrs = state[0] if isinstance(state, tuple) else state
         if isinstance(attrs, dict) and "_cached_hash" in attrs:
-            attrs = attrs.copy()
-            del attrs["_cached_hash"]
-            return (attrs, state[1]) if isinstance(state, tuple) else attrs
+            saved = {key: value for key, value in attrs.items() if key != "_cached_hash"}
+            return (saved, state[1]) if isinstance(state, tuple) else saved
         return state
 
     def __str__(self) -> str:
