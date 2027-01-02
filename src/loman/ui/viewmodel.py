@@ -53,10 +53,16 @@ def node_states(view: GraphView) -> dict[str, str]:
     :return: One state label per rendered node ID.
     """
     result: dict[str, str] = {}
+    nodes = view.computation.dag.nodes
     for visible_key, node_id in view.node_index_map.items():
         members = view.original_nodes[visible_key]
-        states = [view.computation.dag.nodes[node][NodeAttributes.STATE] for node in members]
-        result[node_id] = state_label(states)
+        if len(members) == 1:
+            # An expanded view has one member per ID. Avoid building and
+            # reducing a temporary list for each node on every repaint.
+            state = nodes[members[0]][NodeAttributes.STATE]
+            result[node_id] = MIXED_STATE_LABEL if state is None else state.name
+        else:
+            result[node_id] = state_label([nodes[node][NodeAttributes.STATE] for node in members])
     return result
 
 
